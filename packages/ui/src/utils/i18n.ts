@@ -300,7 +300,7 @@ const ZH_APP_HELP_ENTRIES: Record<BuiltinAppId, AppHelpEntry[]> = {
     },
     {
       title: "Harness 管理、模型思考档位与斜杠指令注册",
-      body: "在 Harness 目录中新增或选择 Harness 进入二级详情页，配置启用状态、默认项、各模型支持的思考档位、CLI 二进制名、10 项动作模板及专属 /指令。",
+      body: "在 Harness 目录中新增或选择 Harness 进入二级详情页，配置启用状态、默认项、各模型支持的思考档位、CLI 二进制名、原生会话动作模板及专属 /指令。",
     },
     {
       title: "应用管理、权限与单应用默认 Vibe 模式",
@@ -415,7 +415,7 @@ const EN_APP_HELP_ENTRIES: Record<BuiltinAppId, AppHelpEntry[]> = {
     },
     {
       title: "Harness Management, Model Efforts & Slash Registry",
-      body: "Browse or add Harnesses in the directory and open each detail page to configure defaults, per-model thinking efforts, CLI binaries, 10 action templates, and custom / slash commands.",
+      body: "Browse or add Harnesses in the directory and open each detail page to configure defaults, per-model thinking efforts, CLI binaries, native session command templates, and custom / slash commands.",
     },
     {
       title: "App Management, Permissions & Per-App Default Vibe",

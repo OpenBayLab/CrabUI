@@ -438,13 +438,13 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
       .toEqual([{id:"x:high",label:"x:high",vendor:"CLI"}, {id:"x:low",label:"x:low",vendor:"CLI",efforts:[]}]);
   });
 
-  it("keeps structured failures visible without accepting them as replies", () => {
+  it("rejects structured failures without exposing diagnostic text", () => {
     const chunks: string[] = [];
     const decoder = createHarnessStreamDecoder(delta => chunks.push(delta));
     decoder.push('{"type":"error","message":"Login');
     decoder.push(' required"}');
     decoder.flush();
-    expect(chunks).toEqual(["Login required"]);
+    expect(chunks).toEqual([]);
     expect(decoder.failed).toBe(true);
   });
 
@@ -617,11 +617,11 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
         selectModel: "",
         setReasoningEffort: "",
         listSessions: "",
-        createSession: "",
+        createSession: `"${process.execPath}" -e "console.log(crypto.randomUUID())"`,
         resumeSession: "",
         renameSession: "",
         deleteSession: "",
-        sendMessage: `"${process.execPath}" "${workerHostPath}" {prompt}`,
+        sendMessage: `"${process.execPath}" "${workerHostPath}" {prompt} {session}`,
         stopExecution: "",
       },
       slash_commands: [],
@@ -795,6 +795,38 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
     expect(lastAgentMsg?.aborted).toBe(true);
 
     ws.close();
+  });
+
+  it("preserves unbound legacy history without spawning a new native conversation", async () => {
+    const ort = createObjectRuntime({
+      dataRoot: path.join(TMP_BASE, crypto.randomUUID(), "data"),
+      assetsRoot: ASSETS_ROOT,
+    });
+    await ort.init();
+    activeObjectRuntimes.push(ort);
+    const meta = {
+      id: "legacy", title: "Old", workspace_id: "ws-desktop", harness_id: "pi",
+      external_session_id: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    };
+    await ort.saveSessionMeta(meta);
+    await ort.appendSessionMessage(meta.id, { id: "msg1", role: "user", content: "old", timestamp: meta.created_at });
+    const rt = createHarnessRuntime({ objectRuntime: ort });
+    await rt.init();
+    try {
+      const legacy = { id: "pi", name: "Pi", binary: "pi", enabled: true, cli_mappings: { sendMessage: "pi -p {prompt}" } };
+      const cfg = await rt.saveConfig({ items: [legacy] });
+      expect(cfg.items[0].enabled).toBe(false);
+      expect(cfg.items[0].cli_mappings.sendMessage).toBe(legacy.cli_mappings.sendMessage);
+      await rt.saveConfig({ items: [{ ...legacy, cli_mappings: {
+        sendFirstMessage: "pi --mode json {prompt}",
+        sendMessage: "pi --mode json --session {session} {prompt}",
+      }}] });
+      const params = { session_id: meta.id, harness_id: "pi", workspace_id: "ws-desktop", content: "new" };
+      await expect(rt.sendMessage(params)).rejects.toThrow("read-only");
+      expect(rt.listSessions()[0].messages.map(msg => msg.content)).toEqual(["old"]);
+    } finally {
+      await rt.close();
+    }
   });
 
   it("auto-truncates and repairs corrupted trailing line in messages.jsonl on startup", async () => {
@@ -1009,7 +1041,7 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
     const echoScriptRel = "workspaces/desktop/effort-argv-probe.mjs";
     await ort.writeFileBytes(
       echoScriptRel,
-      'console.log(JSON.stringify(process.argv.slice(2)));\n'
+      'console.log(JSON.stringify(process.argv.slice(3)));\n'
     );
     const echoScriptHost = (await ort.statPath(echoScriptRel)).hostPath;
 
@@ -1047,11 +1079,11 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
               selectModel: "",
               setReasoningEffort: "",
               listSessions: "",
-              createSession: "",
+              createSession: `"${process.execPath}" -e "console.log(crypto.randomUUID())"`,
               resumeSession: "",
               renameSession: "",
               deleteSession: "",
-              sendMessage: `"${process.execPath}" "${echoScriptHost}" --model {model} --thinking {effort} -p {prompt}`,
+              sendMessage: `"${process.execPath}" "${echoScriptHost}" {session} --model {model} --thinking {effort} -p {prompt}`,
               stopExecution: "",
             },
             slash_commands: [],
@@ -1130,11 +1162,11 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
               selectModel: "",
               setReasoningEffort: "",
               listSessions: "",
-              createSession: "",
+              createSession: `"${process.execPath}" -e "console.log(crypto.randomUUID())"`,
               resumeSession: "",
               renameSession: "",
               deleteSession: "",
-              sendMessage: `"${process.execPath}" "${echoScriptHost}" --model {model} --thinking {effort} -p {prompt}`,
+              sendMessage: `"${process.execPath}" "${echoScriptHost}" {session} --model {model} --thinking {effort} -p {prompt}`,
               stopExecution: "",
             },
             slash_commands: [],

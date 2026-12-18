@@ -337,7 +337,7 @@ export function AgentMessageStream({
           const hasBody =
             msg.content.length > 0 ||
             (msg.artifacts && msg.artifacts.length > 0) ||
-            msg.aborted;
+            msg.aborted || msg.failure;
           if (!hasBody && isRunning) {
             return null;
           }
@@ -373,7 +373,7 @@ export function AgentMessageStream({
                   flexWrap: "wrap",
                 }}
               >
-                {msg.aborted ? (
+                {msg.aborted || msg.failure ? (
                   <Prohibit
                     size={14}
                     weight="bold"
@@ -407,7 +407,7 @@ export function AgentMessageStream({
                   {msg.meta_badge ? `· ${msg.meta_badge} · ` : "· "}
                   <span data-message-time={msg.id}>{timeText}</span>
                 </span>
-                {msg.aborted && (
+                {(msg.aborted || msg.failure) && (
                   <SurfaceBox
                     token={theme.dangerAction}
                     radius={6}
@@ -421,7 +421,7 @@ export function AgentMessageStream({
                       color: theme.accentCoral,
                     }}
                   >
-                    {t("已中断", "Aborted")}
+                    {msg.aborted ? t("已中断", "Aborted") : t("执行失败", "Failed")}
                   </SurfaceBox>
                 )}
               </div>
@@ -440,7 +440,9 @@ export function AgentMessageStream({
                   gap: 11,
                 }}
               >
-                {msg.content ? (
+                {msg.failure ? (
+                  <div role="alert" style={{ color: theme.dangerText }}>{msg.failure}</div>
+                ) : msg.content ? (
                   <SanitizedMarkdownBody content={msg.content} />
                 ) : msg.aborted ? (
                   <div style={{ color: theme.textMuted, fontSize: 12.8 }}>

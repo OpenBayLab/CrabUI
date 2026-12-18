@@ -1,3 +1,4 @@
+import { canBindSession } from "@crabui/shell-bridge";
 import { useState } from "react";
 import {
   ArrowClockwise,
@@ -121,6 +122,14 @@ const CLI_ACTION_GROUPS: Array<{
     groupEn: "Message & Execution Control",
     items: [
       {
+        key: "sendFirstMessage",
+        titleZh: "首轮发送",
+        titleEn: "First Message",
+        tokens: ["{prompt}", "{workspace}", "{model}", "{effort}"],
+        stdoutBadgeZh: "从结构化输出获取原生会话 ID，与新建会话二选一",
+        stdoutBadgeEn: "Read the native session ID from structured output. Use instead of Create Session.",
+      },
+      {
         key: "sendMessage",
         titleZh: "发送消息",
         titleEn: "Send Message",
@@ -192,7 +201,7 @@ export function HarnessDetailView({
     ? getHarnessDescription(harness.id, harness.description, locale).trim()
     : "";
 
-  const canEnable = Boolean(harness.binary.trim() && harness.cli_mappings.sendMessage.includes("{prompt}"));
+  const canEnable = canBindSession(harness);
   const isDefaultHarness =
     Boolean(defaultHarnessId) &&
     harness.id === defaultHarnessId &&
@@ -378,7 +387,7 @@ export function HarnessDetailView({
 
             {!canEnable && (
               <span role="status" style={{ fontSize: 12, color: theme.textSecondary }}>
-                {t("请填写 CLI 和包含 {prompt} 的发送命令", "Enter the CLI and a send command containing {prompt}")}
+                {t("请重新接入。需配置首轮发送或新建会话，续聊命令必须含 {session} 和 {prompt}。", "Reconnect this CLI. Configure first send or session creation and include {session} and {prompt} in subsequent sends.")}
               </span>
             )}
             <Switch

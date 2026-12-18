@@ -109,7 +109,7 @@ CrabUI 的 Desktop Shell 与全部 Crab App 均以 Web 技术栈构建，因为 
 ### 环境依赖
 
 - **`Node.js >= 20`** 与 **`pnpm`**。
-- 本机已安装至少一款 CLI Harness（如 Codex、Claude Code、OpenCode、Pi 或 DeepSeek Harness）。
+- 本机已安装支持按原生会话 ID 续聊的 CLI Harness。
 
 ### 构建并启动（Web 模式）
 
@@ -120,6 +120,8 @@ node crabui/code/main/packages/l1/dist/cli.js start
 ```
 
 打开终端输出的本地 URL（`http://127.0.0.1:<port>`），在设置页配置或通过提示词自动接入本机 CLI Harness 即可使用。
+
+**从 0.1.0 升级时**，若设置页显示「需重新接入」，请把新版配置提示词发给对应的 Harness，完成配置后新建会话。缺少原生会话 ID 的旧会话仍可查看。
 
 <details>
 <summary><b>开发模式与桌面端打包（Windows / macOS / Linux）</b></summary>

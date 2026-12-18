@@ -159,7 +159,7 @@ describe("object-runtime L0 lifecycle, atomic writes, and chokidar reload", () =
       ]);
       for (const harness of initialHarnesses.items) {
         expect(harness).toMatchObject({ enabled: false, binary: "", models: [], slash_commands: [] });
-        expect(Object.values(harness.cli_mappings)).toEqual(Array(10).fill(""));
+        expect(Object.values(harness.cli_mappings)).toEqual(Array(11).fill(""));
       }
 
       expect(runtime.getPreference()).toMatchObject({

@@ -37,7 +37,8 @@ import {
   tokenizeCliTemplate,
   type CliPlaceholderKey,
 } from "./cli-template";
-import { createHarnessStreamDecoder } from "./stream-decoder";
+import { canBindSession } from "@crabui/shell-bridge";
+import { createHarnessStreamDecoder, extractExternalSessionId, validSessionId } from "./stream-decoder";
 
 export {
   InvalidCliTemplateError,
@@ -363,43 +364,6 @@ async function runShortCliCommand(options: {
   });
 }
 
-function extractExternalSessionId(rawStdout: string): string {
-  const cleaned = stripAnsiSequences(rawStdout).trim();
-  if (!cleaned) return "";
-  try {
-    const parsed: unknown = JSON.parse(cleaned);
-    if (typeof parsed === "string" && parsed.trim()) {
-      return parsed.trim();
-    }
-    if (parsed && typeof parsed === "object") {
-      const rec = parsed as Record<string, unknown>;
-      const id =
-        typeof rec.session_id === "string"
-          ? rec.session_id
-          : typeof rec.sessionId === "string"
-            ? rec.sessionId
-            : typeof rec.id === "string"
-              ? rec.id
-              : "";
-      if (id.trim()) return id.trim();
-    }
-  } catch {
-    // fallback to first line
-  }
-  const firstLine = cleaned.split("\n")[0]?.trim() ?? "";
-  if (firstLine.startsWith("{")) {
-    try {
-      const obj = JSON.parse(firstLine) as Record<string, unknown>;
-      if (typeof obj.session_id === "string" && obj.session_id.trim()) {
-        return obj.session_id.trim();
-      }
-    } catch {
-      // ignore
-    }
-  }
-  return firstLine.slice(0, 128);
-}
-
 function cloneSession(record: ChatSessionRecord): ChatSessionRecord {
   return {
     ...record,
@@ -499,14 +463,13 @@ export function createHarnessRuntime(
       const harness = findHarnessById(turn.harnessId);
       const sess = sessionsMap.get(turn.sessionId);
       const stopTpl = harness?.cli_mappings.stopExecution.trim() ?? "";
-      if (stopTpl) {
-        const extOrLocalId = sess?.external_session_id || turn.sessionId;
+      if (stopTpl && sess?.external_session_id) {
         const cwd = sess
           ? await resolveWorkspaceHostRoot(sess.workspace_id)
           : undefined;
         void runShortCliCommand({
           template: stopTpl,
-          vars: { session: extOrLocalId },
+          vars: { session: sess.external_session_id },
           cwd,
           timeoutMs: 2000,
         }).catch(() => undefined);
@@ -524,6 +487,32 @@ export function createHarnessRuntime(
     }
 
     await turn.donePromise.catch(() => undefined);
+  }
+
+  const starting = new Set<string>();
+
+  function sessionInUse(harnessId: string, nativeId: string): boolean {
+    return Array.from(sessionsMap.values()).some(
+      session => session.harness_id === harnessId && session.external_session_id === nativeId
+    );
+  }
+
+  function guardTurnStart(startTurn: HarnessRuntime["sendMessage"]): HarnessRuntime["sendMessage"] {
+    return async (params) => {
+      const id = params.session_id;
+      if (!id) return startTurn(params);
+      if (starting.has(id)) {
+        const err = new Error("Session is already starting a turn");
+        err.name = "TurnAlreadyRunning";
+        throw err;
+      }
+      starting.add(id);
+      try {
+        return await startTurn(params);
+      } finally {
+        starting.delete(id);
+      }
+    };
   }
 
   return {
@@ -688,13 +677,13 @@ export function createHarnessRuntime(
 
       const harness = findHarnessById(sess.harness_id);
       const resumeTpl = harness?.cli_mappings.resumeSession.trim() ?? "";
-      if (resumeTpl) {
+      if (resumeTpl && sess.external_session_id) {
         const cwd = await resolveWorkspaceHostRoot(sess.workspace_id);
         if (cwd) {
           void runShortCliCommand({
             template: resumeTpl,
             vars: {
-              session: sess.external_session_id || sess.id,
+              session: sess.external_session_id,
               workspace: cwd,
             },
             cwd,
@@ -719,13 +708,13 @@ export function createHarnessRuntime(
       if (!cleanModel) return { ok: true };
       const harness = findHarnessById(sess.harness_id);
       const tpl = harness?.cli_mappings.selectModel.trim() ?? "";
-      if (tpl) {
+      if (tpl && sess.external_session_id) {
         const cwd = await resolveWorkspaceHostRoot(sess.workspace_id);
         void runShortCliCommand({
           template: tpl,
           vars: {
             model: cleanModel,
-            session: sess.external_session_id || sess.id,
+            session: sess.external_session_id,
           },
           cwd,
           timeoutMs: 4000,
@@ -744,13 +733,13 @@ export function createHarnessRuntime(
       if (!cleanEffort) return { ok: true };
       const harness = findHarnessById(sess.harness_id);
       const tpl = harness?.cli_mappings.setReasoningEffort.trim() ?? "";
-      if (tpl) {
+      if (tpl && sess.external_session_id) {
         const cwd = await resolveWorkspaceHostRoot(sess.workspace_id);
         void runShortCliCommand({
           template: tpl,
           vars: {
             effort: cleanEffort,
-            session: sess.external_session_id || sess.id,
+            session: sess.external_session_id,
           },
           cwd,
           timeoutMs: 4000,
@@ -792,12 +781,12 @@ export function createHarnessRuntime(
 
       const harness = findHarnessById(sess.harness_id);
       const renameTpl = harness?.cli_mappings.renameSession.trim() ?? "";
-      if (renameTpl) {
+      if (renameTpl && sess.external_session_id) {
         const cwd = await resolveWorkspaceHostRoot(sess.workspace_id);
         void runShortCliCommand({
           template: renameTpl,
           vars: {
-            session: sess.external_session_id || sess.id,
+            session: sess.external_session_id,
             newName: cleanTitle,
           },
           cwd,
@@ -824,11 +813,11 @@ export function createHarnessRuntime(
 
       const harness = findHarnessById(sess.harness_id);
       const deleteTpl = harness?.cli_mappings.deleteSession.trim() ?? "";
-      if (deleteTpl) {
+      if (deleteTpl && sess.external_session_id) {
         void runShortCliCommand({
           template: deleteTpl,
           vars: {
-            session: sess.external_session_id || sess.id,
+            session: sess.external_session_id,
           },
           cwd,
           timeoutMs: 4000,
@@ -857,11 +846,11 @@ export function createHarnessRuntime(
 
         const harness = findHarnessById(sess.harness_id);
         const deleteTpl = harness?.cli_mappings.deleteSession.trim() ?? "";
-        if (deleteTpl) {
+        if (deleteTpl && sess.external_session_id) {
           void runShortCliCommand({
             template: deleteTpl,
             vars: {
-              session: sess.external_session_id || sess.id,
+              session: sess.external_session_id,
             },
             cwd,
             timeoutMs: 4000,
@@ -873,9 +862,9 @@ export function createHarnessRuntime(
       return matching.length;
     },
 
-    async sendMessage(
+    sendMessage: guardTurnStart(async (
       params: SendSessionMessageParams
-    ): Promise<SendSessionMessageResult> {
+    ): Promise<SendSessionMessageResult> => {
       const rawContent = String(params.content ?? "");
       const attachedWindows = Array.isArray(params.attached_windows)
         ? params.attached_windows
@@ -926,10 +915,14 @@ export function createHarnessRuntime(
         throw err;
       }
 
-      const sendTpl = harness.cli_mappings.sendMessage.trim();
-      if (!sendTpl) {
+      if (existingSession && !validSessionId(existingSession.external_session_id)) {
+        throw new InvalidCliTemplateError("Missing native session ID. This conversation is read-only.");
+      }
+      const firstTpl = harness.cli_mappings.sendFirstMessage.trim();
+      const sendTpl = !existingSession && firstTpl ? firstTpl : harness.cli_mappings.sendMessage.trim();
+      if (!harness.enabled || !canBindSession(harness)) {
         throw new InvalidCliTemplateError(
-          `Harness "${harness.name}" has an empty sendMessage CLI template`
+          `Harness "${harness.name}" requires a native session configuration`
         );
       }
 
@@ -1039,8 +1032,9 @@ export function createHarnessRuntime(
             cwd: workspaceHostRoot,
             timeoutMs: 6000,
           });
-          if (createRes.ok) {
-            externalSessionId = extractExternalSessionId(createRes.stdout);
+          externalSessionId = createRes.ok ? extractExternalSessionId(createRes.stdout) : "";
+          if (!externalSessionId || sessionInUse(harness.id, externalSessionId)) {
+            throw new InvalidCliTemplateError("Cannot create a unique native session. Check the Harness settings.");
           }
         }
 
@@ -1142,7 +1136,7 @@ export function createHarnessRuntime(
 
       const commandSpec = parseAndInjectCliTemplate(sendTpl, {
         prompt: finalPrompt,
-        session: sessionRecord.external_session_id || sessionRecord.id,
+        session: sessionRecord.external_session_id,
         workspace: workspaceHostRoot,
         model: modelOption?.id ?? "",
         effort: effectiveEffort,
@@ -1195,7 +1189,7 @@ export function createHarnessRuntime(
       runningTurns.set(sessionRecord.id, turnState);
       emitSessionsChanged();
 
-      let stderrAcc = "";
+      let failure: string | undefined;
 
       const syncInMemoryAgentMessage = (): SessionMessageRecord => {
         const finalMsg: SessionMessageRecord = {
@@ -1209,6 +1203,7 @@ export function createHarnessRuntime(
             ? { artifacts: turnState.artifacts.map((a) => ({ ...a })) }
             : {}),
           ...(turnState.aborted ? { aborted: true } : {}),
+          ...(failure ? { failure } : {}),
         };
         const liveSess = sessionsMap.get(sessionRecord.id);
         if (liveSess) {
@@ -1232,16 +1227,10 @@ export function createHarnessRuntime(
             content: turnState.accumulatedContent,
           });
         }
-      });
+      }, Boolean(firstTpl));
 
-      child.stdout?.on("data", (chunk: Buffer) => {
-        decoder.push(chunk.toString("utf8"));
-      });
-      child.stderr?.on("data", (chunk: Buffer) => {
-        if (stderrAcc.length < 128 * 1024) {
-          stderrAcc += chunk.toString("utf8");
-        }
-      });
+      child.stdout?.on("data", (chunk: Buffer) => decoder.push(chunk));
+      child.stderr?.resume();
 
       const finalizeTurn = async (exitCode: number | null, spawnError?: Error) => {
         if (turnState.settled) return;
@@ -1252,31 +1241,31 @@ export function createHarnessRuntime(
           clearTimeout(turnState.killTimer);
           turnState.killTimer = null;
         }
-        runningTurns.delete(sessionRecord.id);
+        const externalId = sessionRecord.external_session_id;
+        const returnedId = decoder.sessionId;
+        const wrongSession = decoder.invalidSession || Boolean(returnedId &&
+          (externalId ? returnedId !== externalId : sessionInUse(harness.id, returnedId)));
+        const answer = decoder.finalText ?? turnState.accumulatedContent;
+        const succeeded = exitCode === 0 && !turnState.aborted && !decoder.failed &&
+          !wrongSession && Boolean(answer.trim());
+        turnState.accumulatedContent = succeeded ? answer : "";
 
-        const succeeded =
-          exitCode === 0 &&
-          !turnState.aborted &&
-          !decoder.failed &&
-          sendTpl.includes("{prompt}") &&
-          Boolean(turnState.accumulatedContent.trim());
-
-        if (!turnState.accumulatedContent.trim() && !turnState.aborted) {
+        if (!succeeded && !turnState.aborted) {
+          const en = locale === "en-US";
           if (spawnError) {
-            turnState.accumulatedContent =
-              locale === "en-US"
-                ? `Failed to launch CLI binary "${commandSpec.file}": ${spawnError.message}`
-                : `无法启动 CLI 可执行程序「${commandSpec.file}」：${spawnError.message}`;
-          } else if (stderrAcc.trim()) {
-            turnState.accumulatedContent = stripAnsiSequences(stderrAcc).trim();
+            failure = en ? "Failed to launch CLI. Check the executable path." : "无法启动 CLI，请检查可执行文件路径。";
+          } else if (wrongSession) {
+            failure = en ? "Native session ID missing or mismatched. Check the Harness settings." : "原生会话 ID 缺失或不匹配，请检查 Harness 配置。";
+          } else {
+            failure = en ? "The CLI did not return a complete reply. Check the native session." : "CLI 未返回完整回复，请检查原生会话。";
           }
         }
-
         const persistedMsg = syncInMemoryAgentMessage();
         const liveSess = sessionsMap.get(sessionRecord.id);
 
         if (liveSess) {
           const completedAt = new Date().toISOString();
+          if (succeeded && !externalId) liveSess.external_session_id = returnedId;
           liveSess.updated_at = completedAt;
           liveSess.running = false;
           await objectRuntime.appendSessionMessage(liveSess.id, persistedMsg);
@@ -1291,6 +1280,7 @@ export function createHarnessRuntime(
           });
         }
 
+        runningTurns.delete(sessionRecord.id);
         if (!closed) {
           options.onTurnCompleted?.({
             session_id: sessionRecord.id,
@@ -1322,7 +1312,7 @@ export function createHarnessRuntime(
         agent_message: placeholderAgentMessage,
         completion: donePromise,
       };
-    },
+    }),
 
     async abortSession(sessionId: string): Promise<boolean> {
       const turn = runningTurns.get(sessionId);
