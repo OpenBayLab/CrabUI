@@ -154,7 +154,7 @@ export function createReleaseUpdateChecker(
     options.currentVersion?.trim() ||
     process.env.CRABUI_CURRENT_VERSION_OVERRIDE?.trim() ||
     l1Pkg.version ||
-    "0.1.0";
+    "0.1.1";
   const currentVersion =
     normalizeSemverString(rawCurrentVersion) ?? rawCurrentVersion;
 

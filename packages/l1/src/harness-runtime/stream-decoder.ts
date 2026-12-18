@@ -1,53 +1,156 @@
+import { StringDecoder } from "node:string_decoder";
 import { stripAnsiSequences } from "./cli-template";
 
-const CONTROL_EVENT_TYPES = new Set([
-  "turn.started",
-  "turn.completed",
-  "session.created",
-  "status",
-  "meta",
-  "ping",
-  "done",
-]);
+type Frame = Record<string, unknown>;
 
-function decodeJsonLine(trimmedLine: string): {
-  handledAsJson: boolean;
-  failed?: boolean;
-  delta: string;
-} {
-  if (!trimmedLine.startsWith("{") || !trimmedLine.endsWith("}")) {
-    return { handledAsJson: false, delta: "" };
-  }
+function object(value: unknown): Frame {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Frame : {};
+}
+
+export function validSessionId(value: unknown): value is string {
+  return typeof value === "string" && /^[\p{L}\p{N}_][\p{L}\p{N}._:-]{0,511}$/u.test(value);
+}
+
+export function extractExternalSessionId(raw: string): string {
+  const text = stripAnsiSequences(raw).trim();
   try {
-    const parsed: unknown = JSON.parse(trimmedLine);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { handledAsJson: false, delta: "" };
-    }
-    const obj = parsed as Record<string, unknown>;
-    if (
-      obj.type === "error" || obj.type === "turn.failed" ||
-      obj.is_error === true || (obj.type === "result" && obj.status === "error")
-    ) {
-      const message = [obj.message, obj.error, obj.result, obj.text, obj.content]
-        .find((item): item is string => typeof item === "string" && Boolean(item.trim()));
-      return { handledAsJson: true, failed: true, delta: message ?? trimmedLine };
-    }
-    if (typeof obj.type === "string" && CONTROL_EVENT_TYPES.has(obj.type)) {
-      return { handledAsJson: true, delta: "" };
-    }
-    if (typeof obj.delta === "string") {
-      return { handledAsJson: true, delta: obj.delta };
-    }
-    if (typeof obj.text === "string") {
-      return { handledAsJson: true, delta: obj.text };
-    }
-    if (typeof obj.content === "string") {
-      return { handledAsJson: true, delta: obj.content };
-    }
-    return { handledAsJson: false, delta: "" };
+    const parsed: unknown = JSON.parse(text);
+    const row = object(parsed);
+    const id = row.session_id ?? row.sessionId ?? row.sessionID ?? row.id ?? parsed;
+    if (validSessionId(id)) return id;
   } catch {
-    return { handledAsJson: false, delta: "" };
+    // Only a bare identifier is valid outside a structured response.
   }
+  return validSessionId(text) ? text : "";
+}
+
+function textBlocks(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value.map(part => {
+    const block = object(part);
+    return block.type === "text" && typeof block.text === "string" ? block.text : "";
+  }).join("");
+}
+
+function createEventReader(emit: (text: string) => void, requireSession: boolean) {
+  let nativeId = "";
+  let mismatch = false;
+  let failed = false;
+  let protocol: "generic" | "pi" | "dsh" | "opencode" | "codex" | "claude" = "generic";
+  let terminal = false;
+  let answer = "";
+  let stepText = "";
+  let stepId = "";
+  const seenParts = new Set<string>();
+
+  function bind(value: unknown) {
+    if (!validSessionId(value) || (nativeId && value !== nativeId)) mismatch = true;
+    else nativeId = value;
+  }
+
+  function consume(row: Frame) {
+    const type = row.type;
+    if (type === "error" || type === "turn.failed" || row.is_error === true ||
+        (type === "result" && row.status === "error")) {
+      failed = true;
+      return;
+    }
+
+    if (type === "session" && "sessionId" in row) {
+      protocol = "dsh";
+      bind(row.sessionId);
+    } else if (type === "session" && "id" in row) {
+      protocol = "pi";
+      bind(row.id);
+    } else if (type === "thread.started") {
+      protocol = "codex";
+      bind(row.thread_id);
+    } else if (type === "system" && row.subtype === "init") {
+      protocol = "claude";
+      bind(row.session_id);
+    } else if (type === "session.created") {
+      bind(row.session_id ?? row.sessionId ?? row.id);
+    } else if (type === "turn.started" && row.session !== undefined) {
+      bind(row.session);
+    }
+
+    if (typeof row.sessionID === "string" && row.part) {
+      protocol = "opencode";
+      bind(row.sessionID);
+    }
+    if (protocol === "opencode") {
+      const part = object(row.part);
+      if (part.sessionID !== undefined) bind(part.sessionID);
+      if (type === "step_start") {
+        terminal = false;
+        stepText = "";
+        stepId = typeof part.messageID === "string" ? part.messageID : "";
+      }
+      if (type === "text" || type === "step_finish") {
+        if (stepId && part.messageID !== stepId) failed = true;
+        if (type === "text" && typeof part.text === "string") {
+          if (typeof part.id === "string") {
+            if (seenParts.has(part.id)) return;
+            seenParts.add(part.id);
+          }
+          stepText += part.text;
+        } else if (type === "step_finish") {
+          terminal = part.reason === "stop";
+          answer = terminal ? stepText : "";
+          stepText = "";
+        }
+      }
+    } else if (protocol === "dsh") {
+      if (type === "final") {
+        bind(row.sessionId);
+        terminal = object(row.reason).kind === "completed";
+        answer = typeof row.text === "string" ? row.text : "";
+      }
+    } else if (protocol === "pi") {
+      if (type === "agent_start" || type === "turn_start") {
+        terminal = false;
+        answer = "";
+      }
+      if (type === "message_end" && object(row.message).role === "assistant") {
+        const message = object(row.message);
+        answer = message.stopReason === "stop" ? textBlocks(message.content) : "";
+      }
+      if (type === "agent_end" && row.willRetry === true) answer = "";
+      if (type === "agent_settled") terminal = row.aborted === false;
+    } else if (protocol === "codex") {
+      const item = object(row.item);
+      if (type === "item.completed" && item.type === "agent_message" && typeof item.text === "string") {
+        answer = item.phase === "commentary" ? "" : item.text;
+      }
+      if (type === "turn.completed") terminal = true;
+    } else if (protocol === "claude") {
+      if (type === "result") {
+        bind(row.session_id);
+        terminal = row.subtype === "success" && row.stop_reason !== "max_tokens";
+        answer = typeof row.result === "string" ? row.result : "";
+      }
+    } else if (type === "delta" || type === "content.delta") {
+      if (typeof row.delta === "string") emit(row.delta);
+    } else if (type === "turn.completed" || type === "final") {
+      if (row.session !== undefined) bind(row.session);
+      if (row.sessionId !== undefined) bind(row.sessionId);
+      if (row.session_id !== undefined) bind(row.session_id);
+      if (row.reason === "length" || row.status === "error") failed = true;
+      terminal = true;
+      if (type === "final" && typeof row.text === "string") answer = row.text;
+    }
+  }
+
+  return {
+    get sessionId() { return nativeId; },
+    get invalidSession() { return mismatch || (requireSession && !nativeId); },
+    get failed() { return failed || (requireSession && !terminal) ||
+      (protocol !== "generic" && (!terminal || !answer.trim())); },
+    get finalText() { return terminal && answer ? answer : undefined; },
+    get plain() { return !requireSession && protocol === "generic"; },
+    consume,
+  };
 }
 
 function isIncompleteAnsiTail(tail: string): boolean {
@@ -94,30 +197,39 @@ function splitIncompleteAnsiTail(raw: string): {
 }
 
 export interface HarnessStreamDecoder {
-  push(chunk: string): void;
+  push(chunk: Buffer | string): void;
   flush(): void;
+  readonly sessionId: string;
+  readonly invalidSession: boolean;
+  readonly finalText: string | undefined;
   readonly failed: boolean;
 }
 
 export function createHarnessStreamDecoder(
-  onDelta: (delta: string) => void
+  onDelta: (delta: string) => void,
+  requireSession = false
 ): HarnessStreamDecoder {
-  let failed = false;
+  const utf8 = new StringDecoder("utf8");
+  const events = createEventReader(onDelta, requireSession);
   let pendingAnsi = "";
   let lineBuf = "";
   let lineMode: "undecided" | "json-candidate" | "plain" = "undecided";
 
   const emit = (text: string) => {
-    if (text.length > 0) {
+    if (events.plain && text.length > 0) {
       onDelta(text);
     }
   };
 
   const emitJsonLine = (line: string) => {
-    const result = decodeJsonLine(line);
-    if (result.failed) failed = true;
-    if (result.handledAsJson) emit(result.delta);
-    return result.handledAsJson;
+    try {
+      const row = object(JSON.parse(line));
+      if (typeof row.type !== "string") return false;
+      events.consume(row);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const processCleanText = (clean: string) => {
@@ -169,10 +281,12 @@ export function createHarnessStreamDecoder(
   };
 
   return {
-    get failed() {
-      return failed;
-    },
-    push(rawChunk: string): void {
+    get failed() { return events.failed; },
+    get sessionId() { return events.sessionId; },
+    get invalidSession() { return events.invalidSession; },
+    get finalText() { return events.finalText; },
+    push(chunk: string | Buffer): void {
+      const rawChunk = typeof chunk === "string" ? chunk : utf8.write(chunk);
       if (!rawChunk) return;
       const combined = pendingAnsi + rawChunk;
       const { ready, pendingAnsi: nextPending } = splitIncompleteAnsiTail(combined);
@@ -182,6 +296,8 @@ export function createHarnessStreamDecoder(
     },
 
     flush(): void {
+      const remaining = utf8.end();
+      if (remaining) processCleanText(remaining);
       if (pendingAnsi) {
         const cleanedTail = stripAnsiSequences(pendingAnsi);
         pendingAnsi = "";

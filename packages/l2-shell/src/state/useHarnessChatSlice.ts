@@ -917,9 +917,6 @@ export function useHarnessChatSlice({
       const attachedVibes =
         vibeComments.length > 0 ? [...vibeComments] : undefined;
 
-      setPathAttachments([]);
-      setVibeComments([]);
-
       const res = await client.call<{
         session: ChatSessionRecord;
         turn_id: string;
@@ -937,6 +934,8 @@ export function useHarnessChatSlice({
       });
 
       if (res?.session) {
+        setPathAttachments(items => items.filter(a => !attachedPaths?.includes(a)));
+        setVibeComments(items => items.filter(v => !attachedVibes?.includes(v)));
         if (trimmed) onUserTurn(res.session.id, res.turn_id);
         setSessions((prev) => {
           const exists = prev.some((s) => s.id === res.session.id);
@@ -1292,24 +1291,12 @@ export function useHarnessChatSlice({
       setSessions((prev) =>
         prev.map((s) => {
           if (s.id !== evt.session_id) return s;
-          const hasMsg = s.messages.some((m) => m.id === evt.message_id);
-          const nextMessages: SessionMessageRecord[] = hasMsg
-            ? s.messages.map((m) =>
-                m.id === evt.message_id ? { ...m, content: evt.content } : m
-              )
-            : [
-                ...s.messages,
-                {
-                  id: evt.message_id,
-                  role: "agent",
-                  timestamp: new Date().toISOString(),
-                  content: evt.content,
-                },
-              ];
+          if (!s.running || s.messages.at(-1)?.id !== evt.message_id) return s;
           return {
             ...s,
-            running: true,
-            messages: nextMessages,
+            messages: s.messages.map((m) =>
+              m.id === evt.message_id ? { ...m, content: evt.content } : m
+            ),
           };
         })
       );

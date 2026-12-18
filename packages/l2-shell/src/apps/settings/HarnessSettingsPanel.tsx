@@ -1,3 +1,4 @@
+import { canBindSession } from "@crabui/shell-bridge";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -346,7 +347,7 @@ export function HarnessSettingsPanel() {
                   )}
                   {!h.enabled && (
                     <SettingsBadgePill color={theme.textMuted}>
-                      {t("已停用", "Disabled")}
+                      {h.cli_mappings.sendMessage && !canBindSession(h) ? t("需重新接入", "Reconnect required") : t("已停用", "Disabled")}
                     </SettingsBadgePill>
                   )}
                   {h.is_custom && (

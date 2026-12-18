@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { FsEntryItem } from "@crabui/shell-bridge";
+import { canBindSession, type FsEntryItem } from "@crabui/shell-bridge";
 import { PathOutOfBoundsError } from "./path-fence";
 import {
   HarnessesConfigSchema,
@@ -107,7 +107,7 @@ export function normalizeHarnessesConfig(
   const parsed = HarnessesConfigSchema.parse(raw);
   const items = parsed.items.map((item) => ({
     ...item,
-    enabled: item.enabled && Boolean(item.binary.trim()) && item.cli_mappings.sendMessage.includes("{prompt}"),
+    enabled: item.enabled && canBindSession(item),
     website:
       item.website.trim() ||
       (!item.is_custom ? (BUILTIN_HARNESS_WEBSITES[item.id] ?? "") : ""),

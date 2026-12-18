@@ -149,7 +149,7 @@ export async function buildHostElectron() {
   const stagedAppPkg = {
     name: "crabui",
     productName: "CrabUI",
-    version: rootPkg.version || "0.1.0",
+    version: rootPkg.version || "0.1.1",
     description: "CrabUI Desktop Shell and App Runtime for CLI Harnesses",
     author: "CrabUI Contributors <noreply@crabui.local>",
     homepage: "https://crabui.local",

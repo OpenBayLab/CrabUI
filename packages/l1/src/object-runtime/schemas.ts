@@ -73,6 +73,7 @@ export const HarnessCliMappingsSchema = z.object({
   resumeSession: z.string().default(""),
   renameSession: z.string().default(""),
   deleteSession: z.string().default(""),
+  sendFirstMessage: z.string().default(""),
   sendMessage: z.string(),
   stopExecution: z.string().default(""),
 });
@@ -218,6 +219,7 @@ export const SessionMessageRecordSchema = z.object({
   vibe_comments: z.array(VibeCommentItemSchema).optional(),
   artifacts: z.array(MessageArtifactSchema).optional(),
   aborted: z.boolean().optional(),
+  failure: z.string().optional(),
 });
 
 export const WindowTargetSchema = z.object({

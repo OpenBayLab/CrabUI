@@ -1,3 +1,4 @@
+import { canBindSession } from "@crabui/shell-bridge";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -17,8 +18,7 @@ export function OnboardingGuide() {
   const portalRoot = getStagePortalRoot();
   const visible = Boolean(portalRoot && !booting && snapshotReady && onboardingStage !== "done");
 
-  const ready = harnesses.filter(h => h.enabled && h.binary.trim() &&
-    h.cli_mappings.sendMessage.includes("{prompt}"));
+  const ready = harnesses.filter(h => h.enabled && canBindSession(h));
   const harness = ready.find(h => h.id === defaultHarnessId) ?? ready[0];
   const waiting = onboardingStage === "waiting";
   const failed = onboardingStage === "failed";

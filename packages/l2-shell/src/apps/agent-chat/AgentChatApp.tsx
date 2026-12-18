@@ -760,7 +760,11 @@ export function AgentChatApp({
                 }
               />
 
-              {activeSessionHarness && activeSessionHarnessReady ? (
+              {!activeSession.external_session_id.trim() && !activeSession.running ? (
+                <div role="status" style={{ padding: "14px 22px", color: theme.textSecondary }}>
+                  {t("缺少原生会话 ID，历史记录仅供查看。请核对 Harness 配置后新建会话。", "Missing native session ID. This history is read-only. Check the Harness settings and start a new session.")}
+                </div>
+              ) : activeSessionHarness && activeSessionHarnessReady ? (
                 <AgentComposer
                   variant="session"
                   currentHarness={activeSessionHarness}

@@ -168,6 +168,7 @@ export type HarnessCliActionKey =
   | "resumeSession"
   | "renameSession"
   | "deleteSession"
+  | "sendFirstMessage"
   | "sendMessage"
   | "stopExecution";
 
@@ -302,6 +303,7 @@ export interface SessionMessageRecord {
   vibe_comments?: VibeCommentItem[];
   artifacts?: MessageArtifact[];
   aborted?: boolean;
+  failure?: string;
 }
 
 export interface SessionMetaRecord {

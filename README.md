@@ -109,7 +109,7 @@ Both CrabUI's Desktop Shell and all Crab Apps are built on Web technologies beca
 ### Prerequisites
 
 - **`Node.js >= 20`** and **`pnpm`**.
-- At least one local CLI Harness (such as Codex, Claude Code, OpenCode, Pi, or DeepSeek Harness).
+- A local CLI Harness that can resume a specific native session by ID.
 
 ### Build and Start (Web Mode)
 
@@ -120,6 +120,8 @@ node crabui/code/main/packages/l1/dist/cli.js start
 ```
 
 Open the printed local URL (`http://127.0.0.1:<port>`), configure or auto-register your local CLI Harness in Settings, and start working.
+
+**Upgrading from 0.1.0** If Settings shows “Reconnect required”, copy the updated setup prompt to your Harness and start a new conversation. Chats without a native session ID remain available to read.
 
 <details>
 <summary><b>Development Mode & Desktop Packaging (Windows / macOS / Linux)</b></summary>

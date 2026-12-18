@@ -58,6 +58,7 @@ export function AgentComposer({
     setReasoningEffortId,
     openSettingsTo,
     sendUserMessage,
+    pushStatusNotice,
     abortSession,
     vibeComments,
     removeVibeComment,
@@ -166,7 +167,10 @@ export function AgentComposer({
     }
     const payload = draftInput;
     setDraftInput("");
-    void sendUserMessage(payload);
+    void sendUserMessage(payload).catch(() => {
+      setDraftInput(current => current || payload);
+      pushStatusNotice(t("无法启动会话，请检查 Harness 的原生会话配置。", "Cannot start this turn. Check the Harness session settings."));
+    });
     if (variant === "hero") {
       requestAnimationFrame(() => {
         chatInputRef.current?.focus();
