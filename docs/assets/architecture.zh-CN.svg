@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 568" width="1200" height="568" role="img" aria-labelledby="title" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" fill="#193957">
+  <title id="title">CrabUI 四层解耦架构</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7Z" fill="#42668B"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="568" fill="white"/>
+  <rect x="4" y="4" width="169" height="136" rx="5" fill="#254868" stroke="#254868"/>
+  <text x="88.5" y="69" font-size="26" font-weight="700" fill="white">L3</text>
+  <text x="88.5" y="94" font-size="16" font-weight="600" fill="white">Crab App Sandbox</text>
+  <rect x="187" y="4" width="1009" height="136" rx="5" fill="#F1F5FA" stroke="#C3D2E1"/>
+  <rect x="201" y="18" width="627" height="108" rx="5" fill="white" stroke="#ACC0D3"/>
+  <rect x="838" y="18" width="344" height="108" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="514.5" y="46" font-size="19" font-weight="600" fill="#193957">11 款内置应用</text>
+  <text x="514.5" y="77" font-size="17" font-weight="400" fill="#193957">文本　·　文档　·　PDF　·　幻灯片　·　表格　·　矢量图</text>
+  <text x="514.5" y="105" font-size="17" font-weight="400" fill="#193957">图片　·　视频　·　音频　·　3D 模型　·　网页</text>
+  <text x="1010" y="65" font-size="19" font-weight="600" fill="#193957">支持第三方 Crab App</text>
+  <text x="1010" y="94" font-size="17" font-weight="400" fill="#193957">可基于 CrabUI SDK 开发</text>
+  <path d="M367 145 v37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="381" y="169" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">postMessage</text>
+  <path d="M861 182 v-37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="875" y="169" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">生命周期事件与热重载</text>
+  <rect x="4" y="187" width="169" height="94" rx="5" fill="#254868" stroke="#254868"/>
+  <text x="88.5" y="231" font-size="26" font-weight="700" fill="white">L2</text>
+  <text x="88.5" y="256" font-size="16" font-weight="600" fill="white">Desktop Shell</text>
+  <rect x="187" y="187" width="1009" height="94" rx="5" fill="#F1F5FA" stroke="#C3D2E1"/>
+  <rect x="201" y="201" width="310" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="356" y="239.5" font-size="19" font-weight="600" fill="#193957">Agent 会话管理</text>
+  <rect x="521" y="201" width="286" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="664" y="239.5" font-size="19" font-weight="600" fill="#193957">批注管理</text>
+  <rect x="817" y="201" width="365" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="999.5" y="239.5" font-size="19" font-weight="600" fill="#193957">窗口与工作区管理</text>
+  <path d="M367 286 v37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="381" y="310" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">WebSocket / JSON-RPC</text>
+  <path d="M861 323 v-37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="875" y="310" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">文件变更通知</text>
+  <rect x="4" y="328" width="169" height="94" rx="5" fill="#254868" stroke="#254868"/>
+  <text x="88.5" y="372" font-size="26" font-weight="700" fill="white">L1</text>
+  <text x="88.5" y="397" font-size="16" font-weight="600" fill="white">CrabUI Core</text>
+  <rect x="187" y="328" width="1009" height="94" rx="5" fill="#F1F5FA" stroke="#C3D2E1"/>
+  <rect x="201" y="342" width="179" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="290.5" y="380.5" font-size="18" font-weight="600" fill="#193957">app-runtime</text>
+  <rect x="390" y="342" width="194" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="487" y="380.5" font-size="18" font-weight="600" fill="#193957">object-runtime</text>
+  <rect x="594" y="342" width="210" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="699" y="380.5" font-size="18" font-weight="600" fill="#193957">harness-runtime</text>
+  <rect x="814" y="342" width="179" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="903.5" y="380.5" font-size="18" font-weight="600" fill="#193957">tool-runtime</text>
+  <rect x="1003" y="342" width="179" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="1092.5" y="380.5" font-size="18" font-weight="600" fill="#193957">ssh-runtime</text>
+  <path d="M367 427 v37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="381" y="451" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">子进程标准流 / JSONL</text>
+  <path d="M861 464 v-37" stroke="#42668B" stroke-width="1.9" marker-end="url(#arrow)"/>
+  <text x="875" y="451" font-size="15" font-weight="500" text-anchor="start" fill="#395D7C">文件写入与 HTTP 回调</text>
+  <rect x="4" y="469" width="169" height="94" rx="5" fill="#254868" stroke="#254868"/>
+  <text x="88.5" y="513" font-size="26" font-weight="700" fill="white">L0</text>
+  <text x="88.5" y="538" font-size="16" font-weight="600" fill="white">CLI Harness</text>
+  <rect x="187" y="469" width="1009" height="94" rx="5" fill="#F1F5FA" stroke="#C3D2E1"/>
+  <rect x="201" y="483" width="91" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="246.5" y="521.5" font-size="16" font-weight="600" fill="#193957">Codex</text>
+  <rect x="302" y="483" width="136" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="370" y="521.5" font-size="16" font-weight="600" fill="#193957">Claude Code</text>
+  <rect x="448" y="483" width="122" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="509" y="521.5" font-size="16" font-weight="600" fill="#193957">Antigravity</text>
+  <rect x="580" y="483" width="116" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="638" y="521.5" font-size="16" font-weight="600" fill="#193957">OpenCode</text>
+  <rect x="706" y="483" width="58" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="735" y="521.5" font-size="16" font-weight="600" fill="#193957">Pi</text>
+  <rect x="774" y="483" width="116" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="832" y="521.5" font-size="16" font-weight="600" fill="#193957">DeepSeek</text>
+  <rect x="900" y="483" width="116" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="958" y="521.5" font-size="16" font-weight="600" fill="#193957">OpenClaw</text>
+  <rect x="1026" y="483" width="95" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="1073.5" y="521.5" font-size="16" font-weight="600" fill="#193957">Hermes</text>
+  <rect x="1131" y="483" width="51" height="66" rx="5" fill="white" stroke="#ACC0D3"/>
+  <text x="1156.5" y="521.5" font-size="16" font-weight="600" fill="#193957">…</text>
+</svg>

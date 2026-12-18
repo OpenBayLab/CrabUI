@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1600" width="2560" height="1600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cdd-sky" gradientUnits="userSpaceOnUse" x1="560" y1="0" x2="1420" y2="900">
+      <stop offset="0%" stop-color="#0D0E14"/>
+      <stop offset="52%" stop-color="#111218"/>
+      <stop offset="100%" stop-color="#15141C"/>
+    </linearGradient>
+    <radialGradient id="cdd-dusk-bloom" gradientUnits="userSpaceOnUse" cx="2160" cy="340" r="1300">
+      <stop offset="0%" stop-color="#2E1B1E" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#1F161B" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#15141C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cdd-zenith-depth" gradientUnits="userSpaceOnUse" cx="220" cy="240" r="1020">
+      <stop offset="0%" stop-color="#101117" stop-opacity="0.44"/>
+      <stop offset="65%" stop-color="#13141B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#15141C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-haze-mid" gradientUnits="userSpaceOnUse" x1="1280" y1="540" x2="1280" y2="960">
+      <stop offset="0%" stop-color="#171620" stop-opacity="0"/>
+      <stop offset="48%" stop-color="#171620" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#15141C" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d1b-cool" gradientUnits="userSpaceOnUse" x1="1260" y1="520" x2="2060" y2="680">
+      <stop offset="0%" stop-color="#151823"/>
+      <stop offset="56%" stop-color="#12151F"/>
+      <stop offset="100%" stop-color="#0E1119"/>
+    </linearGradient>
+    <linearGradient id="cdd-d1b-warm" gradientUnits="userSpaceOnUse" x1="1960" y1="430" x2="2540" y2="780">
+      <stop offset="0%" stop-color="#4E2724"/>
+      <stop offset="52%" stop-color="#3B2121"/>
+      <stop offset="100%" stop-color="#2A1C1E"/>
+    </linearGradient>
+    <linearGradient id="cdd-d1b-rim" gradientUnits="userSpaceOnUse" x1="2085" y1="405" x2="1940" y2="900">
+      <stop offset="0%" stop-color="#8F3C2F" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#D4694B" stop-opacity="0.50"/>
+      <stop offset="72%" stop-color="#A84735" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#592B26" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d1a-cool" gradientUnits="userSpaceOnUse" x1="80" y1="780" x2="1080" y2="720">
+      <stop offset="0%" stop-color="#13141C"/>
+      <stop offset="30%" stop-color="#15161E"/>
+      <stop offset="68%" stop-color="#141722"/>
+      <stop offset="100%" stop-color="#0F121B"/>
+    </linearGradient>
+    <linearGradient id="cdd-d1a-warm" gradientUnits="userSpaceOnUse" x1="1020" y1="575" x2="1760" y2="880">
+      <stop offset="0%" stop-color="#482523"/>
+      <stop offset="54%" stop-color="#372020"/>
+      <stop offset="100%" stop-color="#281B1D"/>
+    </linearGradient>
+    <linearGradient id="cdd-d1a-rim" gradientUnits="userSpaceOnUse" x1="1110" y1="558" x2="985" y2="1020">
+      <stop offset="0%" stop-color="#8A3A2E" stop-opacity="0"/>
+      <stop offset="24%" stop-color="#C85F44" stop-opacity="0.44"/>
+      <stop offset="75%" stop-color="#9A4031" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#592B26" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d2-cool" gradientUnits="userSpaceOnUse" x1="60" y1="1080" x2="910" y2="910">
+      <stop offset="0%" stop-color="#12131B"/>
+      <stop offset="32%" stop-color="#15161E"/>
+      <stop offset="66%" stop-color="#141722"/>
+      <stop offset="100%" stop-color="#0D1018"/>
+    </linearGradient>
+    <radialGradient id="cdd-d2-core" gradientUnits="userSpaceOnUse" cx="790" cy="940" r="360">
+      <stop offset="0%" stop-color="#080A10" stop-opacity="0.46"/>
+      <stop offset="65%" stop-color="#0B0D14" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10131C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d2-warm" gradientUnits="userSpaceOnUse" x1="810" y1="710" x2="1580" y2="1120">
+      <stop offset="0%" stop-color="#552925"/>
+      <stop offset="48%" stop-color="#3E2322"/>
+      <stop offset="100%" stop-color="#2A1C1E"/>
+    </linearGradient>
+    <radialGradient id="cdd-d2-bloom" gradientUnits="userSpaceOnUse" cx="920" cy="850" r="420">
+      <stop offset="0%" stop-color="#6A3029" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#592B26" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#3E2322" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d2-rim-glow" gradientUnits="userSpaceOnUse" x1="940" y1="685" x2="730" y2="1280">
+      <stop offset="0%" stop-color="#7A322A" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#BD543D" stop-opacity="0.28"/>
+      <stop offset="72%" stop-color="#963F30" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#592B26" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cdd-d2-rim" gradientUnits="userSpaceOnUse" x1="940" y1="685" x2="730" y2="1280">
+      <stop offset="0%" stop-color="#8E3C30" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#DF7754" stop-opacity="0.62"/>
+      <stop offset="68%" stop-color="#BE543D" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#6E2E28" stop-opacity="0.10"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d3-cool" gradientUnits="userSpaceOnUse" x1="80" y1="1460" x2="1560" y2="980">
+      <stop offset="0%" stop-color="#111219"/>
+      <stop offset="22%" stop-color="#14161E"/>
+      <stop offset="50%" stop-color="#141722"/>
+      <stop offset="76%" stop-color="#10131C"/>
+      <stop offset="100%" stop-color="#0B0D14"/>
+    </linearGradient>
+    <radialGradient id="cdd-d3-core" gradientUnits="userSpaceOnUse" cx="1390" cy="960" r="560">
+      <stop offset="0%" stop-color="#07080E" stop-opacity="0.50"/>
+      <stop offset="58%" stop-color="#0A0C13" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10131C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cdd-d3-bounce" gradientUnits="userSpaceOnUse" cx="1050" cy="1430" r="540">
+      <stop offset="0%" stop-color="#21181F" stop-opacity="0.30"/>
+      <stop offset="64%" stop-color="#171722" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#10131C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d3-warm" gradientUnits="userSpaceOnUse" x1="1480" y1="575" x2="2420" y2="1460">
+      <stop offset="0%" stop-color="#592B26"/>
+      <stop offset="44%" stop-color="#3E2322"/>
+      <stop offset="86%" stop-color="#2A1C1E"/>
+      <stop offset="100%" stop-color="#22171A"/>
+    </linearGradient>
+    <radialGradient id="cdd-d3-bloom" gradientUnits="userSpaceOnUse" cx="1610" cy="790" r="620">
+      <stop offset="0%" stop-color="#6E322B" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#592B26" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#3E2322" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d3-wave1" gradientUnits="userSpaceOnUse" x1="1880" y1="775" x2="1830" y2="1065">
+      <stop offset="0%" stop-color="#70332B" stop-opacity="0"/>
+      <stop offset="46%" stop-color="#70332B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#3E2322" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cdd-d3-wave2" gradientUnits="userSpaceOnUse" x1="2040" y1="1060" x2="1980" y2="1395">
+      <stop offset="0%" stop-color="#1C1316" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#1C1316" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2A1C1E" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cdd-d3-rim-glow" gradientUnits="userSpaceOnUse" x1="1630" y1="535" x2="1280" y2="1600">
+      <stop offset="0%" stop-color="#7A322A" stop-opacity="0"/>
+      <stop offset="16%" stop-color="#B04B38" stop-opacity="0.32"/>
+      <stop offset="48%" stop-color="#D8694A" stop-opacity="0.40"/>
+      <stop offset="80%" stop-color="#A44333" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#592B26" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="cdd-d3-rim" gradientUnits="userSpaceOnUse" x1="1630" y1="535" x2="1280" y2="1600">
+      <stop offset="0%" stop-color="#8E3C30" stop-opacity="0"/>
+      <stop offset="14%" stop-color="#DB7050" stop-opacity="0.66"/>
+      <stop offset="46%" stop-color="#F29166" stop-opacity="0.84"/>
+      <stop offset="78%" stop-color="#CA5B41" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#733029" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d5-cool" gradientUnits="userSpaceOnUse" x1="380" y1="1585" x2="780" y2="1520">
+      <stop offset="0%" stop-color="#14161F"/>
+      <stop offset="58%" stop-color="#11141D"/>
+      <stop offset="100%" stop-color="#0C0F16"/>
+    </linearGradient>
+    <linearGradient id="cdd-d5-warm" gradientUnits="userSpaceOnUse" x1="780" y1="1495" x2="1120" y2="1600">
+      <stop offset="0%" stop-color="#562A25"/>
+      <stop offset="52%" stop-color="#3E2322"/>
+      <stop offset="100%" stop-color="#2A1C1E"/>
+    </linearGradient>
+    <linearGradient id="cdd-d5-rim-glow" gradientUnits="userSpaceOnUse" x1="835" y1="1485" x2="780" y2="1600">
+      <stop offset="0%" stop-color="#8E3C30" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#C85D42" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#7A322A" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="cdd-d5-rim" gradientUnits="userSpaceOnUse" x1="835" y1="1485" x2="780" y2="1600">
+      <stop offset="0%" stop-color="#9E4233" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#E6815B" stop-opacity="0.66"/>
+      <stop offset="100%" stop-color="#9E4233" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <linearGradient id="cdd-d4-cool" gradientUnits="userSpaceOnUse" x1="1460" y1="1540" x2="2180" y2="1180">
+      <stop offset="0%" stop-color="#141722"/>
+      <stop offset="54%" stop-color="#10131C"/>
+      <stop offset="100%" stop-color="#0B0D14"/>
+    </linearGradient>
+    <radialGradient id="cdd-d4-core" gradientUnits="userSpaceOnUse" cx="2090" cy="1260" r="380">
+      <stop offset="0%" stop-color="#07080D" stop-opacity="0.48"/>
+      <stop offset="62%" stop-color="#0A0C13" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10131C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cdd-d4-bounce" gradientUnits="userSpaceOnUse" cx="1710" cy="1480" r="390">
+      <stop offset="0%" stop-color="#23181E" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#171722" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10131C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d4-warm" gradientUnits="userSpaceOnUse" x1="2120" y1="995" x2="2550" y2="1560">
+      <stop offset="0%" stop-color="#592B26"/>
+      <stop offset="48%" stop-color="#3E2322"/>
+      <stop offset="100%" stop-color="#2A1C1E"/>
+    </linearGradient>
+    <radialGradient id="cdd-d4-bloom" gradientUnits="userSpaceOnUse" cx="2260" cy="1160" r="400">
+      <stop offset="0%" stop-color="#6D322B" stop-opacity="0.36"/>
+      <stop offset="58%" stop-color="#592B26" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#3E2322" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdd-d4-wave" gradientUnits="userSpaceOnUse" x1="2320" y1="1140" x2="2280" y2="1385">
+      <stop offset="0%" stop-color="#6E322B" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#6E322B" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#3E2322" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cdd-d4-rim-glow" gradientUnits="userSpaceOnUse" x1="2325" y1="968" x2="2140" y2="1600">
+      <stop offset="0%" stop-color="#7A322A" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#CE6246" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#A64534" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#592B26" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="cdd-d4-rim" gradientUnits="userSpaceOnUse" x1="2325" y1="968" x2="2140" y2="1600">
+      <stop offset="0%" stop-color="#8E3C30" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#EE8B62" stop-opacity="0.76"/>
+      <stop offset="64%" stop-color="#C85A41" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#733029" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <clipPath id="cdd-cp-d1b">
+      <path d="M 1160 740 C 1410 652, 1685 508, 1900 436 C 1975 411, 2030 405, 2085 405 C 2205 405, 2380 442, 2560 488 L 2560 980 L 1160 980 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d1a">
+      <path d="M 0 780 C 240 760, 515 706, 780 622 C 925 576, 1025 558, 1110 558 C 1225 558, 1480 624, 1880 735 L 1880 1120 L 0 1120 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d2">
+      <path d="M 0 1055 C 225 1030, 440 956, 645 832 C 770 756, 850 685, 940 685 C 1070 685, 1380 782, 1820 935 L 1820 1600 L 0 1600 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d2-warm">
+      <path d="M 940 685 C 868 688, 762 752, 752 848 C 742 944, 932 1038, 914 1182 C 898 1310, 770 1435, 650 1560 L 1860 1560 L 1860 650 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d3">
+      <path d="M 0 1410 C 260 1352, 560 1218, 920 966 C 1220 756, 1445 535, 1630 535 C 1810 535, 2160 618, 2560 705 L 2560 1600 L 0 1600 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d3-warm">
+      <path d="M 1630 535 C 1515 538, 1335 632, 1315 785 C 1295 938, 1715 1068, 1691 1278 C 1671 1453, 1425 1532, 1245 1600 L 2600 1600 L 2600 500 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d5">
+      <path d="M 360 1600 C 510 1568, 665 1512, 760 1493 C 790 1487, 810 1485, 835 1485 C 895 1485, 1015 1532, 1155 1600 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d4">
+      <path d="M 1345 1600 C 1550 1488, 1760 1337, 1985 1175 C 2160 1049, 2230 968, 2325 968 C 2405 968, 2485 988, 2560 1010 L 2560 1600 Z"/>
+    </clipPath>
+    <clipPath id="cdd-cp-d4-warm">
+      <path d="M 2325 968 C 2235 971, 2092 1042, 2080 1152 C 2068 1262, 2284 1356, 2268 1492 C 2260 1560, 2195 1584, 2140 1600 L 2600 1600 L 2600 940 Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="2560" height="1600" fill="url(#cdd-sky)"/>
+  <rect width="2560" height="1600" fill="url(#cdd-dusk-bloom)"/>
+  <rect width="2560" height="1600" fill="url(#cdd-zenith-depth)"/>
+
+  <g clip-path="url(#cdd-cp-d1b)">
+    <rect x="1140" y="390" width="1440" height="600" fill="url(#cdd-d1b-cool)"/>
+    <path d="M 2085 405 C 2022 407, 1925 456, 1915 532 C 1905 608, 2072 672, 2058 770 C 2048 836, 1980 896, 1920 960 L 2600 960 L 2600 385 Z" fill="url(#cdd-d1b-warm)"/>
+    <path d="M 2085 405 C 2022 407, 1925 456, 1915 532 C 1905 608, 2072 672, 2058 770 C 2048 836, 1980 896, 1920 960" fill="none" stroke="url(#cdd-d1b-rim)" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+
+  <g clip-path="url(#cdd-cp-d1a)">
+    <rect x="0" y="540" width="1900" height="600" fill="url(#cdd-d1a-cool)"/>
+    <path d="M 1110 558 C 1052 560, 974 606, 967 672 C 960 738, 1098 798, 1084 888 C 1074 948, 1010 1008, 955 1065 L 1900 1065 L 1900 535 Z" fill="url(#cdd-d1a-warm)"/>
+    <path d="M 1110 558 C 1052 560, 974 606, 967 672 C 960 738, 1098 798, 1084 888 C 1074 948, 1010 1008, 955 1065" fill="none" stroke="url(#cdd-d1a-rim)" stroke-width="1.0" stroke-linecap="round"/>
+  </g>
+
+  <rect x="0" y="540" width="2560" height="420" fill="url(#cdd-haze-mid)"/>
+
+  <g clip-path="url(#cdd-cp-d2)">
+    <rect x="0" y="670" width="1840" height="930" fill="url(#cdd-d2-cool)"/>
+    <rect x="360" y="670" width="900" height="720" fill="url(#cdd-d2-core)"/>
+    <g clip-path="url(#cdd-cp-d2-warm)">
+      <rect x="640" y="670" width="1200" height="900" fill="url(#cdd-d2-warm)"/>
+      <rect x="640" y="670" width="1000" height="720" fill="url(#cdd-d2-bloom)"/>
+    </g>
+    <path d="M 940 685 C 868 688, 762 752, 752 848 C 742 944, 932 1038, 914 1182 C 898 1310, 770 1435, 650 1560" fill="none" stroke="url(#cdd-d2-rim-glow)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 940 685 C 868 688, 762 752, 752 848 C 742 944, 932 1038, 914 1182 C 898 1310, 770 1435, 650 1560" fill="none" stroke="url(#cdd-d2-rim)" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <g clip-path="url(#cdd-cp-d3)">
+    <rect x="0" y="520" width="2560" height="1080" fill="url(#cdd-d3-cool)"/>
+    <rect x="740" y="520" width="1100" height="1080" fill="url(#cdd-d3-core)"/>
+    <rect x="440" y="880" width="1240" height="720" fill="url(#cdd-d3-bounce)"/>
+    <g clip-path="url(#cdd-cp-d3-warm)">
+      <rect x="1220" y="520" width="1360" height="1080" fill="url(#cdd-d3-warm)"/>
+      <rect x="1220" y="520" width="1360" height="1080" fill="url(#cdd-d3-bloom)"/>
+      <path d="M 1280 760 C 1640 725, 2080 820, 2580 960 L 2580 1210 C 2100 1050, 1680 940, 1280 895 Z" fill="url(#cdd-d3-wave1)"/>
+      <path d="M 1480 1020 C 1820 1005, 2200 1105, 2580 1245 L 2580 1520 C 2180 1370, 1820 1265, 1480 1240 Z" fill="url(#cdd-d3-wave2)"/>
+    </g>
+    <path d="M 1630 535 C 1515 538, 1335 632, 1315 785 C 1295 938, 1715 1068, 1691 1278 C 1671 1453, 1425 1532, 1245 1600" fill="none" stroke="url(#cdd-d3-rim-glow)" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M 1630 535 C 1515 538, 1335 632, 1315 785 C 1295 938, 1715 1068, 1691 1278 C 1671 1453, 1425 1532, 1245 1600" fill="none" stroke="url(#cdd-d3-rim)" stroke-width="1.45" stroke-linecap="round"/>
+  </g>
+
+  <g clip-path="url(#cdd-cp-d5)">
+    <rect x="350" y="1475" width="820" height="130" fill="url(#cdd-d5-cool)"/>
+    <path d="M 835 1485 C 798 1487, 756 1514, 752 1546 C 748 1578, 792 1588, 786 1600 L 1170 1600 L 1170 1475 Z" fill="url(#cdd-d5-warm)"/>
+    <path d="M 835 1485 C 798 1487, 756 1514, 752 1546 C 748 1578, 792 1588, 786 1600" fill="none" stroke="url(#cdd-d5-rim-glow)" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 835 1485 C 798 1487, 756 1514, 752 1546 C 748 1578, 792 1588, 786 1600" fill="none" stroke="url(#cdd-d5-rim)" stroke-width="1.05" stroke-linecap="round"/>
+  </g>
+
+  <g clip-path="url(#cdd-cp-d4)">
+    <rect x="1335" y="955" width="1235" height="650" fill="url(#cdd-d4-cool)"/>
+    <rect x="1650" y="955" width="760" height="650" fill="url(#cdd-d4-core)"/>
+    <rect x="1335" y="1140" width="820" height="465" fill="url(#cdd-d4-bounce)"/>
+    <g clip-path="url(#cdd-cp-d4-warm)">
+      <rect x="2040" y="955" width="530" height="650" fill="url(#cdd-d4-warm)"/>
+      <rect x="2040" y="955" width="530" height="650" fill="url(#cdd-d4-bloom)"/>
+      <path d="M 2020 1120 C 2210 1110, 2400 1165, 2580 1235 L 2580 1445 C 2390 1365, 2200 1305, 2020 1290 Z" fill="url(#cdd-d4-wave)"/>
+    </g>
+    <path d="M 2325 968 C 2235 971, 2092 1042, 2080 1152 C 2068 1262, 2284 1356, 2268 1492 C 2260 1560, 2195 1584, 2140 1600" fill="none" stroke="url(#cdd-d4-rim-glow)" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M 2325 968 C 2235 971, 2092 1042, 2080 1152 C 2068 1262, 2284 1356, 2268 1492 C 2260 1560, 2195 1584, 2140 1600" fill="none" stroke="url(#cdd-d4-rim)" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+</svg>

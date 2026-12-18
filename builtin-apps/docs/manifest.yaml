@@ -1,0 +1,34 @@
+version: "1.0.0"
+title:
+  zh-CN: "文档"
+  en-US: "Docs"
+description:
+  zh-CN: "只读 Word 文档（.docx）离线分页审阅应用，支持章节导航跳转、多档缩放及段落/表格/图片块与文字划选双模 Vibe 批注。"
+  en-US: "Read-only offline paginated Word (.docx) document viewer with section outline navigation, multi-step zoom, and block or text-selection Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - docx
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "点选段落、表格、图片块或划选文字发起批注"
+      active: "已选定目标 · 点选其他块或重新划选可切换"
+    en-US:
+      idle: "Click paragraph, table, image block or select text to annotate"
+      active: "Target selected · Click another block or select text to switch"
+help:
+  zh-CN:
+    - title: "连续页面滚动与章节跳转"
+      body: "支持鼠标滚轮连续跨页阅读、展开左侧章节大纲快速定位及 75% ~ 135% 页面缩放。"
+    - title: "块级与文字双模 Vibe 审阅"
+      body: "开启 Vibe 模式后，单击任意段落、表格或图片块可发起模块批注，拖拽划选正文文字可发起文本引用批注。"
+  en-US:
+    - title: "Continuous Scroll & Outline Jump"
+      body: "Scroll continuously across pages, expand the left section outline to jump, and zoom between 75% and 135%."
+    - title: "Dual-Mode Block & Text Vibe Review"
+      body: "In Vibe Mode, click any paragraph, table, or image block for block-level feedback, or drag-select body text for quote annotations."

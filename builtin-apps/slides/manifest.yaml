@@ -1,0 +1,34 @@
+version: "1.0.0"
+title:
+  zh-CN: "幻灯片"
+  en-US: "Slides"
+description:
+  zh-CN: "只读 PowerPoint 演示文稿（.pptx）离线 16:9 舞台审阅应用，支持缩略图导航、可折叠演讲备注及舞台形状点选与文本划选双模 Vibe 批注。"
+  en-US: "Read-only offline 16:9 widescreen PowerPoint (.pptx) viewer with slide thumbnails, collapsible speaker notes, and dual-mode shape or text-selection Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - pptx
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "点选舞台形状、文本框或图片，或划选舞台与演讲备注文字发起批注"
+      active: "已选定幻灯片目标 · 点选其他形状或重新划选文字可切换"
+    en-US:
+      idle: "Click any stage shape, text box, or image, or drag-select stage/notes text to annotate"
+      active: "Slide target selected · Click another shape or select text to switch"
+help:
+  zh-CN:
+    - title: "16:9 舞台翻页、缩略图与演讲备注"
+      body: "支持段落式滚轮与方向键翻页、展开左侧 16:9 缩略图栏快速跳转，以及底部可折叠且可独立滚动的演讲者备注面板。"
+    - title: "形状点选与双源文字划选 Vibe 审阅"
+      body: "开启 Vibe 模式后，单击舞台上的形状、文本框或图片可发起元素级批注，拖拽划选舞台文本框或底部演讲备注中的文字可发起文本引用批注。"
+  en-US:
+    - title: "16:9 Stage Paging, Thumbnails & Speaker Notes"
+      body: "Flip slides via discrete wheel gestures or arrow keys, expand the left 16:9 thumbnail rail to jump, and read collapsible scrollable speaker notes."
+    - title: "Dual-Mode Shape & Text Vibe Review"
+      body: "In Vibe Mode, click any stage shape, text box, or image for element-level feedback, or drag-select text inside stage shapes or speaker notes for quote annotations."

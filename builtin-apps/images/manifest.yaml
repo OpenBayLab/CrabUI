@@ -1,0 +1,39 @@
+version: "1.0.0"
+title:
+  zh-CN: "图片"
+  en-US: "Images"
+description:
+  zh-CN: "只读位图查看应用（PNG / JPG / JPEG / WebP / GIF / BMP），支持同目录缩略图栏、滚轮翻页、无级缩放、顺时针 90° 旋转、EXIF 拍摄元数据检视及几何变换无关的图像区域 Vibe 批注。"
+  en-US: "Read-only raster image viewer (PNG / JPG / JPEG / WebP / GIF / BMP) with same-directory thumbnail sidebar, wheel paging, stepless zoom, 90° CW rotation, EXIF metadata inspector, and transform-invariant marquee-region Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - png
+  - jpg
+  - jpeg
+  - webp
+  - gif
+  - bmp
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "在画面上拖拽框选区域发起批注"
+      active: "已框选区域 · 重新拖拽可切换"
+    en-US:
+      idle: "Drag on image to select region"
+      active: "Region selected · Drag again to switch"
+help:
+  zh-CN:
+    - title: "缩略图翻页与几何变换"
+      body: "支持左侧同目录缩略图切换、滚轮翻页、无级缩放、1:1 复位、顺时针 90° 旋转与 EXIF 拍摄元数据面板。"
+    - title: "矩形框选 Vibe 批注"
+      body: "开启 Vibe 模式后，在画面上按住拖拽框选任意区域即可逆变换生成相对原图像素的百分比坐标并发起批注。"
+  en-US:
+    - title: "Thumbnails, Paging & Transforms"
+      body: "Switch sibling images from the left thumbnail sidebar or scroll wheel, zoom smoothly, reset 1:1, rotate 90° CW, and inspect EXIF camera metadata."
+    - title: "Transform-Invariant Marquee Vibe Notes"
+      body: "With Vibe Mode on, drag a marquee box on the image under any zoom or rotation to generate original-pixel percentage coordinates and annotate."

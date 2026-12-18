@@ -1,0 +1,18 @@
+{
+  "name": "@crabui/app-vector",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@crabui/sdk": "workspace:*",
+    "@crabui/ui": "workspace:*",
+    "@phosphor-icons/react": "^2.1.7",
+    "dompurify": "^3.2.4",
+    "mermaid": "^11.4.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

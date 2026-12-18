@@ -1,0 +1,244 @@
+:root {
+  --crabui-font-sans: "Inter", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  --crabui-font-mono: "JetBrains Mono", "Noto Sans Mono", "Sarasa UI SC",
+    "Noto Sans Mono CJK SC", monospace;
+}
+
+:root,
+[data-theme="light"] {
+  --text-primary: #12151c;
+  --os-canvas-bg: #e8ecf2;
+}
+
+[data-theme="dark"] {
+  --text-primary: #f2f4f8;
+  --os-canvas-bg: #13151a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--crabui-font-sans);
+  color: var(--text-primary);
+  background: var(--os-canvas-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+  border: none;
+  outline: none;
+  background: transparent;
+}
+
+button:focus-visible,
+[role="slider"]:focus-visible,
+[role="treeitem"]:focus-visible,
+[role="row"]:focus-visible,
+[role="menuitem"]:focus-visible,
+input:not([data-agent-composer-input="true"]):focus-visible,
+textarea:not([data-agent-composer-input="true"]):focus-visible {
+  outline: 2px solid #ff4d2d;
+  outline-offset: 2px;
+}
+
+[data-agent-composer-dropzone="true"] input:focus,
+[data-agent-composer-dropzone="true"] input:focus-visible,
+[data-agent-composer-dropzone="true"] textarea:focus,
+[data-agent-composer-dropzone="true"] textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+#crabui-stage[data-crabui-dragging="true"] iframe {
+  pointer-events: none !important;
+}
+
+textarea,
+input,
+[data-selectable="true"] {
+  user-select: text;
+}
+
+::selection {
+  background: rgba(255, 77, 45, 0.24);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(136, 144, 159, 0.28);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(136, 144, 159, 0.46);
+}
+
+@keyframes crabui-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes crabui-msg-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes crabui-msg-user-launch {
+  0% {
+    transform: translate3d(0, 56px, 0) scale(0.955);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes crabui-msg-agent-launch {
+  0% {
+    transform: translate3d(0, 26px, 0) scale(0.982);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes crabui-thinking-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.86);
+  }
+  40% {
+    opacity: 0.9;
+    transform: translate3d(0, -2.5px, 0) scale(1);
+  }
+}
+
+@keyframes crabui-msg-jump-flash {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  30% {
+    transform: scale3d(1.012, 1.012, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.crabui-markdown {
+  user-select: text;
+  word-break: break-word;
+}
+
+.crabui-markdown > *:first-child {
+  margin-top: 0;
+}
+
+.crabui-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.crabui-markdown p {
+  margin: 0.45em 0;
+}
+
+.crabui-markdown h1,
+.crabui-markdown h2,
+.crabui-markdown h3,
+.crabui-markdown h4 {
+  font-weight: 760;
+  line-height: 1.35;
+  margin: 0.55em 0 0.35em;
+}
+
+.crabui-markdown h1 {
+  font-size: 1.18em;
+}
+
+.crabui-markdown h2 {
+  font-size: 1.1em;
+}
+
+.crabui-markdown h3,
+.crabui-markdown h4 {
+  font-size: 1.02em;
+}
+
+.crabui-markdown ul,
+.crabui-markdown ol {
+  margin: 0.4em 0;
+  padding-left: 1.35em;
+}
+
+.crabui-markdown li + li {
+  margin-top: 0.2em;
+}
+
+.crabui-markdown code {
+  font-family: var(--crabui-font-mono);
+  font-size: 0.9em;
+  padding: 0.12em 0.38em;
+  background: rgba(136, 144, 159, 0.16);
+}
+
+.crabui-markdown pre {
+  margin: 0.55em 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: rgba(15, 23, 42, 0.08);
+  font-family: var(--crabui-font-mono);
+  font-size: 12.2px;
+  line-height: 1.52;
+}
+
+[data-theme="dark"] .crabui-markdown pre {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.crabui-markdown pre code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.crabui-markdown blockquote {
+  margin: 0.5em 0;
+  padding-left: 10px;
+  border-left: 2.5px solid #ff4d2d;
+  opacity: 0.88;
+}

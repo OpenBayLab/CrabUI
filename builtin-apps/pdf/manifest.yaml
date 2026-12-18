@@ -1,0 +1,34 @@
+version: "1.0.0"
+title:
+  zh-CN: "PDF"
+  en-US: "PDF"
+description:
+  zh-CN: "只读 PDF 论文与技术报告审阅应用，支持 HTTP 206 分片流式加载、中日韩离线字形渲染、视口虚拟化及文本层划词与图形区域框选双模 Vibe 批注。"
+  en-US: "Read-only PDF viewer with HTTP 206 Range streaming, offline CJK CMap rendering, viewport virtualization, and dual-mode TextLayer or marquee-region Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - pdf
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "拖选正文或图内文字，或在图形与扫描页区域拖拽框选发起批注"
+      active: "已选定文字或页面区域 · 重新拖选或框选可切换"
+    en-US:
+      idle: "Drag-select text or drag a marquee box on figure/scanned regions to annotate"
+      active: "Text or page region selected · Drag again to switch"
+help:
+  zh-CN:
+    - title: "按需分片流式翻页与页码定位"
+      body: "基于 HTTP 206 Range 按需分片加载并仅渲染视口附近页面，支持滚轮连续翻页、页码跳转、左侧缩略图栏定位及 75% ~ 135% 多档缩放。"
+    - title: "文本划词与区域框选双模 Vibe 审阅"
+      body: "开启 Vibe 模式后，在有文本层的文字上拖选可发起划词高亮批注，在空白图形或扫描页区域拖拽框选可发起百分比矩形区域批注。"
+  en-US:
+    - title: "HTTP 206 Range Streaming & Page Jump"
+      body: "Streams pages on demand via HTTP 206 Range with viewport canvas virtualization, continuous wheel paging, page jumper, collapsible page thumbnails, and 75% to 135% zoom."
+    - title: "Dual-Mode Text & Region Vibe Review"
+      body: "In Vibe Mode, drag-select text on the TextLayer for quote/quad annotations, or drag a marquee box on figure/scanned areas for percentage-region annotations."

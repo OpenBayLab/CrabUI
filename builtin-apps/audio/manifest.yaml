@@ -1,0 +1,38 @@
+version: "1.0.0"
+title:
+  zh-CN: "音频"
+  en-US: "Audio"
+description:
+  zh-CN: "只读音频波形播放应用（MP3 / WAV / OGG / M4A / FLAC），支持真实音频波形包络解码与 > 32 MB 大体积音频 HTTP 206 流式秒开降级、0.5x ~ 2.0x 多档倍速、循环播放、全局系统音量实时联动，以及波形时间区间拖选 Vibe 批注。"
+  en-US: "Read-only audio waveform player (MP3 / WAV / OGG / M4A / FLAC) supporting waveform envelope decoding, > 32 MB HTTP 206 Range streaming fallback, 0.5x to 2.0x variable speed, loop toggle, live system volume sync, and waveform audio-range Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - mp3
+  - wav
+  - ogg
+  - m4a
+  - flac
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "在音频波形时间轴上拖拽框选时间段发起批注"
+      active: "已选定音频时间段 · 重新框选可切换"
+    en-US:
+      idle: "Drag across the waveform timeline to select a time range"
+      active: "Audio time range selected · Drag again to switch"
+help:
+  zh-CN:
+    - title: "波形包络跳转与大文件 HTTP 206 流式降级"
+      body: "32 MB 及以下音频自动解码绘制真实波形包络，超过 32 MB 自动切换为 HTTP 206 流式秒开回放；支持点击波形跳转、0.5x ~ 2.0x 多档倍速、循环播放与全局音量实时同步。"
+    - title: "时间段拖选 Vibe 批注"
+      body: "开启 Vibe 模式后，在音频波形时间轴上横向拖拽框选任意起止区间即可发起批注。"
+  en-US:
+    - title: "Waveform Envelope & Large-File HTTP 206 Streaming"
+      body: "Decodes real waveform envelopes for files <= 32 MB and automatically falls back to instant HTTP 206 Range streaming for files > 32 MB; click to seek, cycle 0.5x to 2.0x speeds, toggle loop, and sync global system volume."
+    - title: "Timeline Range Vibe Notes"
+      body: "With Vibe Mode on, drag horizontally across the waveform timeline to select and annotate a time interval."

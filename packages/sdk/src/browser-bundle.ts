@@ -1,0 +1,18 @@
+export {
+  invoke,
+  getAppId,
+  getLaunchContext,
+  registerTools,
+  onOpenTarget,
+  onVibeModeChange,
+  onVibeSelectionClear,
+  onSystemEnvChange,
+  type AppToolHandler,
+  type CrabLaunchContext,
+  type CrabSystemEnv,
+  type InvokeError,
+  type InvokeErrorCode,
+  type VibeAnchorRect,
+  type VibeCommentPayload,
+  type WindowTarget,
+} from "./index";

@@ -1,0 +1,5 @@
+workspaces:
+  - id: ws-desktop
+    name: desktop
+    source: crabui
+    locked: true

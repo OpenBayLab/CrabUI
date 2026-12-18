@@ -1,0 +1,181 @@
+version: "1.2.0"
+title:
+  zh-CN: "3D 模型"
+  en-US: "3D Model"
+description:
+  zh-CN: "纯只读 .glb 三维资产审阅与技术美术诊断工作台，支持磁盘热重载、剖切横截面、部件爆炸图、独显透视、法线破面告警、BVH 空间与视线遮挡精测、逐帧动画审计及三粒度 Vibe 批注（暴露 5 项正交工具）。"
+  en-US: "Read-only .glb 3D asset review and technical-art diagnostic studio with live disk hot-reload, section cutaway, exploded view, Solo isolation, Normals & Defects shading, BVH spatial/sightline probes, frame-by-frame animation auditing, and tri-granularity Vibe review (5 Harness tools)."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - glb
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "点选模型总成/部件（支持独显、剖切与爆炸态穿透点选）、骨骼关节，或在时间轴拖选动作区间发起批注"
+      active: "已选定三维目标 · 重新点选节点或拖选时间轴区间可切换"
+    en-US:
+      idle: "Click an assembly/mesh part (supports Solo, Section Cut & Explode picking), rig joint, or drag an animation range on the timeline to annotate"
+      active: "3D target selected · Click another node or drag timeline range to switch"
+help:
+  zh-CN:
+    - title: "透视/正交视图、剖切横截面、爆炸与五档诊断着色"
+      body: "顶栏支持透视视图、正交视图与四视图切换，提供标准材质、线框叠加、UV 棋盘格、蒙皮权重、法线与破面五档着色及「剖切」「爆炸」「骨骼透视」开关，支持滚轮缩放与右上角立方体下方视图归位；左侧节点树支持部件显隐与独显，磁盘 .glb 更新后自动热重载。"
+    - title: "多倍速动作上拉选择与三粒度 Vibe 批注"
+      body: "底栏动画选择器与 0.5x~2.0x 倍速上拉菜单支持逐帧精审循环动作；开启 Vibe 模式后，即使在剖切、爆炸或独显状态下，仍可直接点选内部部件（mesh-part）、骨骼关节（rig-joint）或拖选帧区间（anim-range）发起批注。"
+  en-US:
+    - title: "Perspective/Orthographic Views, Section Cut & Explode"
+      body: "Switch among Perspective, Orthographic, and Quad views, 5 diagnostic shadings (including Normals & Defects), and Section Cut, Explode, or Bone X-Ray toggles with mouse-wheel zoom, Reset View below the ViewCube, and automatic disk hot-reload."
+    - title: "0.5x–2.0x Drop-Up Speed & Occlusion-Free Vibe Notes"
+      body: "Scrub looping clips with the 0.5x–2.0x speed drop-up menu; in Vibe Mode, pick exposed internal parts inside sliced, exploded, or Solo views (mesh-part), click bone joints (rig-joint), or drag timeline intervals (anim-range)."
+tools:
+  - name: open_glb
+    description: "加载或热重载工作区 .glb 三维资产文件（path 使用 workspaces/<工作区名>/... 相对路径）"
+    input_schema:
+      type: object
+      required:
+        - path
+      properties:
+        path:
+          type: string
+        reload:
+          type: boolean
+  - name: inspect_glb
+    description: "静态审计当前 .glb 资产：多级节点树、各部件世界包围盒与局部轴心、骨骼世界头尾坐标、拓扑流形缺陷明细（破边 open_edge_count、非流形边 non_manifold_edge_count、法线绕序冲突 winding_conflict_count、退化面 degenerate_tri_count）、UV/贴图完整度、DrawCall 估算、蒙皮覆盖及接地悬空诊断"
+    input_schema:
+      type: object
+      properties:
+        ground_y:
+          type: number
+        overlap_tolerance:
+          type: number
+  - name: measure_spatial
+    description: "精确空间几何与视线遮挡测量：pair 模式基于 BVH 计算双部件质心/轴心偏移、XYZ 六向间隙、真实三角面最近点对与穿模深度；ray 模式发射定向射线探测表面落点与法线；sightline 模式从指定视角或相机位向目标部件发射视线探针，检测是否被外壳遮挡并返回遮挡节点"
+    input_schema:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+            - pair
+            - ray
+            - sightline
+        node_a:
+          type: string
+        node_b:
+          type: string
+        target_id:
+          type: string
+        origin:
+          type: array
+          items:
+            type: number
+        direction:
+          type: array
+          items:
+            type: number
+        yaw_deg:
+          type: number
+        pitch_deg:
+          type: number
+        target_ids:
+          type: array
+          items:
+            type: string
+        ignore_ids:
+          type: array
+          items:
+            type: string
+        max_distance:
+          type: number
+  - name: audit_animation
+    description: "逐帧动态审计 .glb 动画片段：检测循环首尾帧位姿跳变（loop_seam）、全帧序列穿地深度与悬空包络（ground_envelope）以及蒙皮网格边长拉扯/挤压畸变倍率（skin_distortion）"
+    input_schema:
+      type: object
+      properties:
+        clip_name:
+          type: string
+        sample_frames:
+          type: integer
+        ground_y:
+          type: number
+        stretch_threshold:
+          type: number
+  - name: render_views
+    description: "多模态三维视觉诊断出图：支持 single | quad | six_ortho | turntable | sequence 五种布局，lit | wireframe_overlay | uv_checker | skin_weights | normals_defect 五种着色，以及无状态部件独显（isolate_ids）、剖切横截面（clip_plane）与部件爆炸拆解（explode_factor），将 PNG 写入工作区（output_path 使用 workspaces/<工作区名>/... 相对路径）并返回结构化元数据"
+    input_schema:
+      type: object
+      required:
+        - output_path
+      properties:
+        output_path:
+          type: string
+        mode:
+          type: string
+          enum:
+            - single
+            - quad
+            - six_ortho
+            - turntable
+            - sequence
+        shading:
+          type: string
+          enum:
+            - lit
+            - wireframe_overlay
+            - uv_checker
+            - skin_weights
+            - normals_defect
+        projection:
+          type: string
+          enum:
+            - perspective
+            - orthographic
+        focus_id:
+          type: string
+        isolate_ids:
+          type: array
+          items:
+            type: string
+        context_mode:
+          type: string
+          enum:
+            - hidden
+            - ghost
+        hide_ids:
+          type: array
+          items:
+            type: string
+        clip_plane:
+          type: object
+          properties:
+            axis:
+              type: string
+              enum:
+                - x
+                - y
+                - z
+            offset:
+              type: number
+            flip:
+              type: boolean
+        explode_factor:
+          type: number
+        clip_name:
+          type: string
+        time_sec:
+          type: number
+        frame_count:
+          type: integer
+        tile_width:
+          type: integer
+        tile_height:
+          type: integer
+        yaw_deg:
+          type: number
+        pitch_deg:
+          type: number

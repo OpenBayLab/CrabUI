@@ -1,0 +1,47 @@
+version: "1.0.0"
+title:
+  zh-CN: "文本"
+  en-US: "Text"
+description:
+  zh-CN: "支持原始、分栏与预览三视图切换的 Markdown 及源码编辑器，具备外部变更冲突提示与防误关保护。"
+  en-US: "Markdown and source code editor with Raw, Split, and Preview modes plus external conflict detection and unsaved close protection."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - md
+  - markdown
+  - txt
+  - ts
+  - tsx
+  - js
+  - jsx
+  - json
+  - yaml
+  - yml
+  - toml
+  - py
+  - css
+  - sh
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "划选编辑区或预览区文本即可添加行级批注"
+      active: "已开启文本批注：划选任意代码或段落发起修改说明"
+    en-US:
+      idle: "Select text in Raw or Preview to attach line-accurate annotations"
+      active: "Vibe active: select any code or paragraph to comment"
+help:
+  zh-CN:
+    - title: "三视图切换与自动换行"
+      body: "顶部工具栏支持原始编辑、左右分栏对照与渲染预览三种视图模式（打开文件默认展示预览视图），并可切换自动换行。"
+    - title: "防误关与外部冲突保护"
+      body: "存在未保存修改时自动开启关闭确认拦截；当外部工具修改了同一磁盘文件时，顶部横幅会提示选择重新加载或覆盖保存。"
+  en-US:
+    - title: "Raw, Split & Preview Views"
+      body: "Switch smoothly between Raw editor, side-by-side Split, and rendered Preview (defaults to Preview when opening a file), plus toggle word wrap."
+    - title: "Unsaved Guard & External Conflict Alert"
+      body: "Unsaved edits activate the window close guard; external disk modifications raise an alert banner to Reload or Overwrite safely."

@@ -1,0 +1,128 @@
+version: "1.0.0"
+title:
+  zh-CN: "网页"
+  en-US: "Web"
+description:
+  zh-CN: "在沙箱中预览本地 HTML，可暂停画面、点选 DOM 元素或框选区域，支持模拟键鼠、读取报错和截图。"
+  en-US: "Preview local HTML in a sandbox. Pause the page, select a DOM element or draw a region. Tools support input simulation, error inspection and screenshots."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - html
+  - htm
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "已暂停 · 选择网页元素或框选区域"
+      active: "已选择网页目标 · 点击可重新选择"
+    en-US:
+      idle: "Paused · Pick a DOM element or draw a region"
+      active: "Web target selected · Select again to change"
+help:
+  zh-CN:
+    - title: "引擎无关 HTML 与三维交互试玩"
+      body: "在禁网沙箱中自适应铺满视口运行 Three.js / WebGL / Canvas / DOM 交互网页，正常模式下可直接拖拽视角、键盘控制或点击 HUD 控件试玩，顶栏支持热重载与静音。"
+    - title: "暂停与网页批注"
+      body: "手动暂停或开启 Vibe 可定格动画与媒体。在画面或左侧节点树选择 DOM 元素，或切换至框选区域。退出 Vibe 后保留手动暂停。"
+  en-US:
+    - title: "Engine-Agnostic HTML & 3D Interactive Stage"
+      body: "Runs Three.js / WebGL / Canvas / DOM apps adaptively inside a network-locked sandbox; play directly in normal mode with reload and mute controls."
+    - title: "Pause and annotate"
+      body: "Pause manually or enter Vibe to freeze animation and media. Pick an element on the page or in the DOM tree, or draw a region. Manual pause persists after leaving Vibe."
+tools:
+  - name: open_html
+    description: "在禁网 srcdoc 沙箱中加载或热重载工作区 .html / .htm 入口文件并等待子帧桥接就绪"
+    input_schema:
+      type: object
+      required:
+        - path
+      properties:
+        path:
+          type: string
+        reload:
+          type: boolean
+  - name: inspect_runtime
+    description: "读取当前网页就绪状态、视口与画布尺寸、近实时帧率、控制台日志列表、error_count、运行期异常明细及 CSP 拦截记录"
+    input_schema:
+      type: object
+      properties:
+        clear_logs:
+          type: boolean
+  - name: interact_page
+    description: "按序在沙箱子帧内派发合成键盘按键（key/keydown/keyup）、鼠标点击（click/选择器点击）、鼠标拖拽旋转视角（drag 同时派发 PointerEvent 与 MouseEvent）、滚轮缩放（wheel）及时间推进（wait_ms）"
+    input_schema:
+      type: object
+      required:
+        - actions
+      properties:
+        actions:
+          type: array
+          items:
+            type: object
+            required:
+              - type
+            properties:
+              type:
+                type: string
+                enum:
+                  - key
+                  - keydown
+                  - keyup
+                  - click
+                  - click_selector
+                  - drag
+                  - wheel
+                  - wait_ms
+              key:
+                type: string
+              code:
+                type: string
+              hold_ms:
+                type: number
+              shift:
+                type: boolean
+              ctrl:
+                type: boolean
+              alt:
+                type: boolean
+              meta:
+                type: boolean
+              x:
+                type: number
+              y:
+                type: number
+              from_x:
+                type: number
+              from_y:
+                type: number
+              to_x:
+                type: number
+              to_y:
+                type: number
+              steps:
+                type: integer
+              duration_ms:
+                type: number
+              button:
+                type: integer
+              selector:
+                type: string
+              delta_x:
+                type: number
+              delta_y:
+                type: number
+              ms:
+                type: number
+  - name: capture_screenshot
+    description: "在子帧内将当前可见 WebGL/2D <canvas> 帧缓冲与叠加的可见 DOM HUD 文本面板合成为 PNG 落盘至工作区 output_path，返回路径、宽高与 error_count"
+    input_schema:
+      type: object
+      required:
+        - output_path
+      properties:
+        output_path:
+          type: string

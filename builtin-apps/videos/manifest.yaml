@@ -1,0 +1,36 @@
+version: "1.0.0"
+title:
+  zh-CN: "视频"
+  en-US: "Videos"
+description:
+  zh-CN: "只读视频播放应用（MP4 / WebM / MOV），支持 HTTP 206 流式拖动跳转、0.5x ~ 2.0x 多档倍速、循环播放、全局系统音量实时联动，以及暂停画面帧区域与时间轴区间双模 Vibe 批注。"
+  en-US: "Read-only video player (MP4 / WebM / MOV) supporting HTTP 206 Range streaming playback, 0.5x to 2.0x variable speed, loop toggle, live system volume sync, and dual-mode video-frame and video-range Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - mp4
+  - webm
+  - mov
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "在画面上点选/框选区域，或在时间轴上拖拽框选时间段发起批注"
+      active: "已选定视频画面或时间段 · 重新框选可切换"
+    en-US:
+      idle: "Click/drag on video frame or drag across timeline to select a time range"
+      active: "Video frame or time range selected · Drag again to switch"
+help:
+  zh-CN:
+    - title: "HTTP 206 流式播控与全局音量同步"
+      body: "支持播放暂停、时间轴拖拽跳转、0.5x ~ 2.0x 多档倍速与循环播放，输出音量实时跟随系统全局音量设置。"
+    - title: "画面帧与时间段双模 Vibe 批注"
+      body: "开启 Vibe 模式后，可在暂停画面上点选整帧或拖拽框选局部区域，也可在底部时间轴横向拖选起止片段发起批注。"
+  en-US:
+    - title: "HTTP 206 Streaming Transport & Volume Sync"
+      body: "Play/pause, scrub the timeline via HTTP 206 Range streaming, cycle 0.5x to 2.0x playback speeds, toggle loop, and follow global system volume in real time."
+    - title: "Frame & Timeline Range Vibe Notes"
+      body: "With Vibe Mode on, click for a full frame or drag a marquee region on the paused video frame, or drag across the bottom timeline to annotate a time span."

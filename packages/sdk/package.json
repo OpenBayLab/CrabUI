@@ -1,0 +1,16 @@
+{
+  "name": "@crabui/sdk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "crabui-src": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./browser-bundle": "./dist/crabui-sdk.js"
+  }
+}

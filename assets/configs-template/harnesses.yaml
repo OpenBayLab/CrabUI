@@ -1,0 +1,170 @@
+default_harness_id: ""
+items:
+  - id: codex
+    name: Codex
+    vendor: OpenAI
+    binary: ""
+    website: https://developers.openai.com/codex
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: claude-code
+    name: Claude Code
+    vendor: Anthropic
+    binary: ""
+    website: https://code.claude.com
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: antigravity
+    name: Antigravity
+    vendor: Google DeepMind
+    binary: ""
+    website: https://antigravity.google
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: opencode
+    name: OpenCode
+    vendor: OpenCode
+    binary: ""
+    website: https://opencode.ai
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: pi
+    name: Pi
+    vendor: Mario Zechner
+    binary: ""
+    website: https://pi.dev
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: deepseek-harness
+    name: DeepSeek Harness
+    vendor: DeepSeek
+    binary: ""
+    website: https://github.com/deepseek-ai/deepseek-harness
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: openclaw
+    name: OpenClaw
+    vendor: OpenClaw
+    binary: ""
+    website: https://openclaw.ai
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
+  - id: hermes
+    name: Hermes Agent
+    vendor: Nous Research
+    binary: ""
+    website: https://hermes-agent.nousresearch.com
+    description: ""
+    enabled: false
+    is_custom: false
+    models: []
+    cli_mappings:
+      listModels: ""
+      selectModel: ""
+      setReasoningEffort: ""
+      listSessions: ""
+      createSession: ""
+      resumeSession: ""
+      renameSession: ""
+      deleteSession: ""
+      sendMessage: ""
+      stopExecution: ""
+    slash_commands: []
