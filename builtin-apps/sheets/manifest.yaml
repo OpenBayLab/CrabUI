@@ -1,0 +1,35 @@
+version: "1.0.0"
+title:
+  zh-CN: "表格"
+  en-US: "Sheets"
+description:
+  zh-CN: "只读电子表格（.xlsx / .csv）多工作表离线审阅应用，支持无缓存公式前端求值、大表格虚拟滚动、公式栏检视及单元格与整行 Vibe 批注。"
+  en-US: "Read-only offline spreadsheet (.xlsx / .csv) viewer with multi-sheet tabs, uncached formula evaluation, virtualized scrolling, formula bar inspection, and cell or row Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - xlsx
+  - csv
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "点选单元格或左侧行号发起批注"
+      active: "已选定表格单元 · 点选其他处可切换"
+    en-US:
+      idle: "Click any cell or row number to annotate"
+      active: "Cell selected · Click another cell to switch"
+help:
+  zh-CN:
+    - title: "多工作表虚拟滚动与无缓存公式求值"
+      body: "支持 .xlsx 与 .csv 多工作表底部标签切换、大表格视口虚拟滚动、多档缩放及顶部公式栏原始公式检视，对缺失缓存结果的公式格自动执行前端动态求值。"
+    - title: "单元格与整行 Vibe 审阅"
+      body: "开启 Vibe 模式后，单击任意数据单元格可发起单格批注，点击左侧行号可选中整行有效列范围发起整行批注。"
+  en-US:
+    - title: "Multi-Sheet Virtual Scrolling & Formula Evaluation"
+      body: "Switch sheets via bottom tabs, smoothly scroll large tables with viewport virtualization, inspect raw formulas in the top formula bar, and automatically evaluate uncached formula cells."
+    - title: "Cell & Full-Row Vibe Review"
+      body: "In Vibe Mode, click any data cell to annotate a single cell, or click a row header number to annotate the entire active row."

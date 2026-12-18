@@ -1,0 +1,8 @@
+theme: light
+wallpaper_id: 00-starry-cosmos
+locale: zh-CN
+font_preset_id: modern-sans
+ui_scale: 100
+volume: 76
+default_vibe_apps: {}
+onboarding_completed: false

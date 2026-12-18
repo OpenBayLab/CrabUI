@@ -1,0 +1,36 @@
+version: "1.0.0"
+title:
+  zh-CN: "矢量图"
+  en-US: "Vector"
+description:
+  zh-CN: "只读 Mermaid（.mmd / .mermaid）与 SVG（.svg）离线矢量图审阅应用，支持画布拖拽平移缩放、多级可折叠节点树与分组/图元双粒度 Vibe 批注。"
+  en-US: "Read-only offline Mermaid (.mmd / .mermaid) and SVG (.svg) vector viewer with drag pan, multi-step zoom, hierarchical node tree, and group/element Vibe annotations."
+icons:
+  light: "icons/light.svg"
+  dark: "icons/dark.svg"
+attachable: true
+multi_window: true
+file_extensions:
+  - mmd
+  - mermaid
+  - svg
+vibe:
+  supported: true
+  tips:
+    zh-CN:
+      idle: "在画布或左侧节点树点选子图分组或单个图元发起批注"
+      active: "已选定矢量节点 · 点选其他分组或图元可切换"
+    en-US:
+      idle: "Click any subgraph/layer group or leaf element on canvas or tree to annotate"
+      active: "Vector node selected · Click another group or element to switch"
+help:
+  zh-CN:
+    - title: "画布平移缩放与多级节点树"
+      body: "支持指针拖拽平移画布、滚轮与顶栏按钮多档缩放及一键复位视口；展开左侧节点树可按 Mermaid subgraph 子图与 SVG <g> 图层组查看父子层级。"
+    - title: "分组与图元双粒度 Vibe 审阅"
+      body: "开启 Vibe 模式后，点选父级分组（subgraph 或 <g>）可整体批注该分组，点选叶子节点可精准批注单个图元；点击节点树折叠按钮不会误触批注弹窗。"
+  en-US:
+    - title: "Canvas Pan/Zoom & Hierarchical Node Tree"
+      body: "Drag to pan, scroll or use toolbar controls to zoom and reset viewport; expand the left tree to inspect nested Mermaid subgraphs and SVG <g> layer groups."
+    - title: "Group & Element Dual-Granularity Vibe Review"
+      body: "In Vibe Mode, click a parent group (subgraph or <g>) to annotate the group or a leaf node to annotate an individual element; tree expand/collapse toggles never trigger annotations."

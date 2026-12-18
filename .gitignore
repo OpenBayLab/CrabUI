@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+.dev_data/
+.tmp/
+assets/fonts/
+assets/preinstalled-apps/
+assets/sdk/
+*.tsbuildinfo

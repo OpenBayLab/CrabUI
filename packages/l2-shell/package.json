@@ -1,0 +1,19 @@
+{
+  "name": "@crabui/l2-shell",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@crabui/shell-bridge": "workspace:*",
+    "@crabui/ui": "workspace:*",
+    "@phosphor-icons/react": "^2.1.10",
+    "dompurify": "^3.2.4",
+    "markdown-it": "^14.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

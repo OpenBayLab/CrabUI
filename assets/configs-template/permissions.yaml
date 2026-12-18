@@ -1,0 +1,34 @@
+apps:
+  audio:
+    directories:
+      workspaces/desktop: read
+  docs:
+    directories:
+      workspaces/desktop: read
+  editor:
+    directories:
+      workspaces/desktop: read_write
+  images:
+    directories:
+      workspaces/desktop: read
+  model-3d:
+    directories:
+      workspaces/desktop: read_write
+  pdf:
+    directories:
+      workspaces/desktop: read
+  sheets:
+    directories:
+      workspaces/desktop: read
+  slides:
+    directories:
+      workspaces/desktop: read
+  vector:
+    directories:
+      workspaces/desktop: read
+  videos:
+    directories:
+      workspaces/desktop: read
+  web:
+    directories:
+      workspaces/desktop: read_write

@@ -1,0 +1,78 @@
+appId: dev.crabui.desktop
+productName: CrabUI
+copyright: Copyright © 2026 CrabUI Contributors
+npmRebuild: false
+asar: true
+directories:
+  app: dist/app
+  buildResources: dist/build-icons
+files:
+  - "**/*"
+extraResources:
+  - from: ../l2-shell/dist
+    to: l2-shell
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+  - from: ../../assets
+    to: assets
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+  - from: dist/tray-icons
+    to: tray-icons
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+mac:
+  category: public.app-category.developer-tools
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  icon: dist/build-icons/icon.png
+  target:
+    - dmg
+    - zip
+dmg:
+  writeUpdateInfo: false
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+    - x: 270
+      y: 95
+      type: file
+      path: installer/README.html
+win:
+  icon: dist/build-icons/icon.ico
+  extraResources:
+    - from: dist/build-icons/icon.ico
+      to: icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+nsis:
+  include: installer/directory.nsh
+  installerIcon: dist/build-icons/icon.ico
+  uninstallerIcon: dist/build-icons/icon.ico
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  icon: dist/build-icons/icon.png
+  category: Development
+  synopsis: Desktop Shell and App Runtime for CLI Harnesses
+  maintainer: CrabUI Contributors <noreply@crabui.local>
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: tar.gz
+      arch:
+        - x64

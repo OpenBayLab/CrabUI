@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1600" width="2560" height="1600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <clipPath id="asd-clip">
+      <rect x="0" y="0" width="2560" height="1600"/>
+    </clipPath>
+
+    <filter id="asd-blur-88" filterUnits="userSpaceOnUse" x="-520" y="-520" width="3600" height="2640" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="88"/>
+    </filter>
+
+    <filter id="asd-blur-66" filterUnits="userSpaceOnUse" x="-420" y="-420" width="3400" height="2440" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="66"/>
+    </filter>
+
+    <linearGradient id="asd-bg" gradientUnits="userSpaceOnUse" x1="0" y1="860" x2="2560" y2="220">
+      <stop offset="0%" stop-color="#0E1219"/>
+      <stop offset="16%" stop-color="#0E1219"/>
+      <stop offset="45%" stop-color="#0B0F16"/>
+      <stop offset="100%" stop-color="#101622"/>
+    </linearGradient>
+
+    <radialGradient id="asd-space-depth" gradientUnits="userSpaceOnUse" cx="1960" cy="360" r="1420">
+      <stop offset="0%" stop-color="#152034" stop-opacity="0.64"/>
+      <stop offset="54%" stop-color="#101622" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0B0F16" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="asd-left-safe" gradientUnits="userSpaceOnUse" x1="0" y1="800" x2="520" y2="800">
+      <stop offset="0%" stop-color="#0E1219" stop-opacity="0.96"/>
+      <stop offset="58%" stop-color="#0E1219" stop-opacity="0.74"/>
+      <stop offset="84%" stop-color="#0B0F16" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#0B0F16" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="asd-orb-cobalt" gradientUnits="userSpaceOnUse" cx="2120" cy="340" r="820">
+      <stop offset="0%" stop-color="#244B8A" stop-opacity="0.58"/>
+      <stop offset="48%" stop-color="#162F59" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#101622" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="asd-orb-emerald" gradientUnits="userSpaceOnUse" cx="1540" cy="920" r="760">
+      <stop offset="0%" stop-color="#196B61" stop-opacity="0.52"/>
+      <stop offset="52%" stop-color="#0F3D39" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#0B0F16" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="asd-orb-nebula" gradientUnits="userSpaceOnUse" cx="1760" cy="260" r="720">
+      <stop offset="0%" stop-color="#281F4A" stop-opacity="0.72"/>
+      <stop offset="56%" stop-color="#281F4A" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0B0F16" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="asd-orb-lower" gradientUnits="userSpaceOnUse" cx="1220" cy="1440" r="560">
+      <stop offset="0%" stop-color="#0F3D39" stop-opacity="0.54"/>
+      <stop offset="56%" stop-color="#162F59" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0B0F16" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="asd-curtain-glow" gradientUnits="userSpaceOnUse" x1="760" y1="1580" x2="2520" y2="120">
+      <stop offset="0%" stop-color="#0F3D39" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#0F3D39" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#196B61" stop-opacity="0.52"/>
+      <stop offset="76%" stop-color="#244B8A" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#281F4A" stop-opacity="0.38"/>
+    </linearGradient>
+
+    <linearGradient id="asd-silk-1" gradientUnits="userSpaceOnUse" x1="840" y1="1620" x2="2480" y2="20">
+      <stop offset="0%" stop-color="#281F4A" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#281F4A" stop-opacity="0.42"/>
+      <stop offset="54%" stop-color="#162F59" stop-opacity="0.48"/>
+      <stop offset="84%" stop-color="#281F4A" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#101622" stop-opacity="0.16"/>
+    </linearGradient>
+
+    <linearGradient id="asd-rim-1" gradientUnits="userSpaceOnUse" x1="760" y1="1600" x2="2320" y2="-60">
+      <stop offset="0%" stop-color="#5E529C" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#5E529C" stop-opacity="0.18"/>
+      <stop offset="64%" stop-color="#6992D8" stop-opacity="0.28"/>
+      <stop offset="94%" stop-color="#5E529C" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#5E529C" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="asd-silk-4" gradientUnits="userSpaceOnUse" x1="1220" y1="1660" x2="2640" y2="480">
+      <stop offset="0%" stop-color="#0F3D39" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#0F3D39" stop-opacity="0.44"/>
+      <stop offset="56%" stop-color="#162F59" stop-opacity="0.54"/>
+      <stop offset="86%" stop-color="#281F4A" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#244B8A" stop-opacity="0.24"/>
+    </linearGradient>
+
+    <radialGradient id="asd-sheen-4" gradientUnits="userSpaceOnUse" cx="1960" cy="960" r="640">
+      <stop offset="0%" stop-color="#244B8A" stop-opacity="0.34"/>
+      <stop offset="46%" stop-color="#196B61" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#162F59" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="asd-rim-4" gradientUnits="userSpaceOnUse" x1="1160" y1="1660" x2="2640" y2="340">
+      <stop offset="0%" stop-color="#3BA89A" stop-opacity="0"/>
+      <stop offset="24%" stop-color="#3BA89A" stop-opacity="0.22"/>
+      <stop offset="62%" stop-color="#5C8EE0" stop-opacity="0.34"/>
+      <stop offset="92%" stop-color="#6D5EB0" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#5C8EE0" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="asd-silk-3" gradientUnits="userSpaceOnUse" x1="960" y1="1650" x2="2580" y2="60">
+      <stop offset="0%" stop-color="#162F59" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#162F59" stop-opacity="0.42"/>
+      <stop offset="48%" stop-color="#244B8A" stop-opacity="0.58"/>
+      <stop offset="78%" stop-color="#281F4A" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#162F59" stop-opacity="0.26"/>
+    </linearGradient>
+
+    <radialGradient id="asd-sheen-3" gradientUnits="userSpaceOnUse" cx="1640" cy="640" r="680">
+      <stop offset="0%" stop-color="#3B72C9" stop-opacity="0.32"/>
+      <stop offset="46%" stop-color="#244B8A" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#281F4A" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="asd-rim-3" gradientUnits="userSpaceOnUse" x1="900" y1="1640" x2="2500" y2="-60">
+      <stop offset="0%" stop-color="#5B91E6" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#4A7FD4" stop-opacity="0.24"/>
+      <stop offset="56%" stop-color="#76A8F9" stop-opacity="0.40"/>
+      <stop offset="88%" stop-color="#7A6BC2" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5B91E6" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="asd-silk-2" gradientUnits="userSpaceOnUse" x1="680" y1="1620" x2="2620" y2="200">
+      <stop offset="0%" stop-color="#0F3D39" stop-opacity="0"/>
+      <stop offset="16%" stop-color="#0F3D39" stop-opacity="0.48"/>
+      <stop offset="44%" stop-color="#196B61" stop-opacity="0.62"/>
+      <stop offset="72%" stop-color="#244B8A" stop-opacity="0.56"/>
+      <stop offset="94%" stop-color="#162F59" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#162F59" stop-opacity="0.24"/>
+    </linearGradient>
+
+    <radialGradient id="asd-sheen-2" gradientUnits="userSpaceOnUse" cx="1520" cy="790" r="760">
+      <stop offset="0%" stop-color="#2AA393" stop-opacity="0.34"/>
+      <stop offset="44%" stop-color="#196B61" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0F3D39" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="asd-caustic-2" gradientUnits="userSpaceOnUse" x1="640" y1="1600" x2="2600" y2="60">
+      <stop offset="0%" stop-color="#2CA898" stop-opacity="0"/>
+      <stop offset="24%" stop-color="#196B61" stop-opacity="0.18"/>
+      <stop offset="54%" stop-color="#44C4B3" stop-opacity="0.24"/>
+      <stop offset="86%" stop-color="#4A82D9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#244B8A" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="asd-rim-2" gradientUnits="userSpaceOnUse" x1="620" y1="1620" x2="2640" y2="40">
+      <stop offset="0%" stop-color="#3CC2B0" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#2FA697" stop-opacity="0.26"/>
+      <stop offset="52%" stop-color="#5CD9C8" stop-opacity="0.46"/>
+      <stop offset="84%" stop-color="#6E9FF2" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#244B8A" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="asd-silk-5" gradientUnits="userSpaceOnUse" x1="720" y1="1600" x2="2260" y2="-50">
+      <stop offset="0%" stop-color="#0F3D39" stop-opacity="0"/>
+      <stop offset="24%" stop-color="#0F3D39" stop-opacity="0.36"/>
+      <stop offset="56%" stop-color="#196B61" stop-opacity="0.50"/>
+      <stop offset="84%" stop-color="#281F4A" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#281F4A" stop-opacity="0.14"/>
+    </linearGradient>
+
+    <linearGradient id="asd-rim-5" gradientUnits="userSpaceOnUse" x1="680" y1="1600" x2="2180" y2="-60">
+      <stop offset="0%" stop-color="#44BFA0" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#35A697" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#5ED4C3" stop-opacity="0.38"/>
+      <stop offset="90%" stop-color="#7B6CC4" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#281F4A" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="asd-top-bloom" gradientUnits="userSpaceOnUse" cx="2380" cy="140" r="880">
+      <stop offset="0%" stop-color="#244B8A" stop-opacity="0.32"/>
+      <stop offset="48%" stop-color="#196B61" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#101622" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g clip-path="url(#asd-clip)">
+    <rect x="0" y="0" width="2560" height="1600" fill="url(#asd-bg)"/>
+    <rect x="0" y="0" width="2560" height="1600" fill="url(#asd-space-depth)"/>
+
+    <g filter="url(#asd-blur-88)">
+      <ellipse cx="2120" cy="340" rx="780" ry="520" transform="rotate(-16 2120 340)" fill="url(#asd-orb-cobalt)"/>
+      <ellipse cx="1760" cy="260" rx="680" ry="430" transform="rotate(-22 1760 260)" fill="url(#asd-orb-nebula)"/>
+      <ellipse cx="1540" cy="920" rx="720" ry="440" transform="rotate(-32 1540 920)" fill="url(#asd-orb-emerald)"/>
+      <ellipse cx="1220" cy="1440" rx="520" ry="320" transform="rotate(-28 1220 1440)" fill="url(#asd-orb-lower)"/>
+    </g>
+
+    <path d="M 760 1660 C 920 1320, 1080 960, 1420 680 C 1760 400, 2020 150, 2320 -80 L 2680 -80 L 2660 120 C 2380 390, 2100 630, 1780 860 C 1460 1090, 1260 1380, 1120 1680 Z" fill="url(#asd-silk-1)"/>
+    <path d="M 760 1660 C 920 1320, 1080 960, 1420 680 C 1760 400, 2020 150, 2320 -80" fill="none" stroke="url(#asd-rim-1)" stroke-width="1.4" stroke-linecap="round"/>
+
+    <g filter="url(#asd-blur-66)">
+      <path d="M 740 1650 C 890 1320, 1130 980, 1490 740 C 1850 500, 2200 250, 2620 -20 L 2680 340 C 2280 560, 1930 780, 1610 1010 C 1290 1240, 1120 1470, 1010 1680 Z" fill="url(#asd-curtain-glow)"/>
+    </g>
+
+    <path d="M 1160 1680 C 1300 1420, 1520 1180, 1840 1000 C 2160 820, 2400 600, 2660 320 L 2680 780 C 2540 920, 2400 1010, 2140 1150 C 1880 1290, 1680 1480, 1540 1700 Z" fill="url(#asd-silk-4)"/>
+    <path d="M 1160 1680 C 1300 1420, 1520 1180, 1840 1000 C 2160 820, 2400 600, 2660 320 L 2680 780 C 2540 920, 2400 1010, 2140 1150 C 1880 1290, 1680 1480, 1540 1700 Z" fill="url(#asd-sheen-4)"/>
+    <path d="M 1160 1680 C 1300 1420, 1520 1180, 1840 1000 C 2160 820, 2400 600, 2660 320" fill="none" stroke="url(#asd-rim-4)" stroke-width="1.5" stroke-linecap="round"/>
+
+    <path d="M 900 1670 C 980 1320, 1140 940, 1480 680 C 1820 420, 2140 160, 2500 -70 L 2680 -70 L 2680 210 C 2340 410, 2020 630, 1740 850 C 1460 1070, 1320 1380, 1240 1690 Z" fill="url(#asd-silk-3)"/>
+    <path d="M 900 1670 C 980 1320, 1140 940, 1480 680 C 1820 420, 2140 160, 2500 -70 L 2680 -70 L 2680 210 C 2340 410, 2020 630, 1740 850 C 1460 1070, 1320 1380, 1240 1690 Z" fill="url(#asd-sheen-3)"/>
+    <path d="M 900 1670 C 980 1320, 1140 940, 1480 680 C 1820 420, 2140 160, 2500 -70" fill="none" stroke="url(#asd-rim-3)" stroke-width="1.7" stroke-linecap="round"/>
+
+    <path d="M 620 1640 C 740 1340, 960 1040, 1340 840 C 1720 640, 2140 360, 2640 40 L 2680 460 C 2240 640, 1820 800, 1520 960 C 1220 1120, 1060 1390, 960 1680 Z" fill="url(#asd-silk-2)"/>
+    <path d="M 620 1640 C 740 1340, 960 1040, 1340 840 C 1720 640, 2140 360, 2640 40 L 2680 460 C 2240 640, 1820 800, 1520 960 C 1220 1120, 1060 1390, 960 1680 Z" fill="url(#asd-sheen-2)"/>
+    <path d="M 620 1640 C 740 1340, 960 1040, 1340 840 C 1720 640, 2140 360, 2640 40" fill="none" stroke="url(#asd-caustic-2)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M 620 1640 C 740 1340, 960 1040, 1340 840 C 1720 640, 2140 360, 2640 40" fill="none" stroke="url(#asd-rim-2)" stroke-width="2" stroke-linecap="round"/>
+
+    <path d="M 680 1650 C 760 1300, 920 930, 1240 670 C 1560 410, 1860 150, 2180 -70 L 2340 -50 C 1980 250, 1660 510, 1360 750 C 1060 990, 920 1330, 840 1660 Z" fill="url(#asd-silk-5)"/>
+    <path d="M 680 1650 C 760 1300, 920 930, 1240 670 C 1560 410, 1860 150, 2180 -70" fill="none" stroke="url(#asd-rim-5)" stroke-width="1.35" stroke-linecap="round"/>
+
+    <rect x="1200" y="0" width="1360" height="1100" fill="url(#asd-top-bloom)"/>
+    <rect x="0" y="0" width="520" height="1600" fill="url(#asd-left-safe)"/>
+  </g>
+</svg>

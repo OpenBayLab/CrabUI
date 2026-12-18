@@ -1,0 +1,16 @@
+packages:
+  - "packages/*"
+  - "builtin-apps/*"
+onlyBuiltDependencies:
+  - esbuild
+  - electron
+ignoredBuiltDependencies:
+  - cpu-features
+  - ssh2
+allowBuilds:
+  esbuild: true
+  electron: true
+  cpu-features: false
+  ssh2: false
+patchedDependencies:
+  app-builder-lib@25.1.8: patches/app-builder-lib@25.1.8.patch

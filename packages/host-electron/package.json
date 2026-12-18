@@ -1,0 +1,18 @@
+{
+  "name": "@crabui/host-electron",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CrabUI Cross-Platform Fullscreen Electron Host",
+  "author": "CrabUI Contributors",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/app/main.cjs",
+  "dependencies": {
+    "@crabui/l1": "workspace:*"
+  },
+  "devDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@crabui/app-slides",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@crabui/sdk": "workspace:*",
+    "@crabui/ui": "workspace:*",
+    "@meshesha/pptxjs": "^2.0.0",
+    "@phosphor-icons/react": "^2.1.7",
+    "dompurify": "^3.2.4",
+    "jszip": "^3.10.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
