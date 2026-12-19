@@ -15,6 +15,8 @@ import type {
   BootstrapSnapshot,
   ChatPathAttachment,
   ChatSessionRecord,
+  ExecutionEvent,
+  QueueAction,
   DataRootChangedEvent,
   DataRootMigrationProgressEvent,
   DataRootMigrationStage,
@@ -89,8 +91,8 @@ import {
 import type { ActiveFsDrag, FsClipboardState } from "./fsDragHelpers";
 import {
   useHarnessChatSlice,
-  type SystemToastItem,
 } from "./useHarnessChatSlice";
+import { useSystemToasts, type SystemToastItem, type ToastOptions } from "./useSystemToasts";
 import {
   L2_BUILTIN_SYSTEM_APPS,
   buildInitialWindows,
@@ -165,7 +167,15 @@ export interface ShellStoreValue {
   dataRoot: string;
   defaultDataRoot: string;
   storageOverview: DataRootStorageOverview | null;
+  currentVersion: string;
   updateInfo: SystemUpdateInfo | null;
+  requestRestart: () => void;
+  cancelRestart: () => void;
+  confirmRestart: () => Promise<void>;
+  restartOpen: boolean;
+  restarting: boolean;
+  transferring: boolean;
+  checkUpdates: () => Promise<string>;
   dataRootMigration: DataRootMigrationState | null;
   workspaces: WorkspaceSummary[];
   installedAppIds: string[];
@@ -178,7 +188,6 @@ export interface ShellStoreValue {
   fsChangeVersion: number;
   fsClipboard: FsClipboardState | null;
   activeFsDrag: ActiveFsDrag | null;
-  statusNotice: { id: number; text: string } | null;
 
   iframeController: IframeHostController;
 
@@ -442,6 +451,10 @@ export interface ShellStoreValue {
   renameSession: (sessionId: string, title: string) => Promise<void>;
   deleteSession: (sessionId: string) => Promise<void>;
   clearWorkspaceSessions: (workspaceId: string) => Promise<void>;
+  queueAction: (session_id: string, action: QueueAction, id?: string) => Promise<void>;
+  loadExecution: (session_id: string, message_id: string) => Promise<ExecutionEvent[]>;
+  draftInput: string;
+  setDraftInput: React.Dispatch<React.SetStateAction<string>>;
   sendUserMessage: (content: string) => Promise<void>;
   abortSession: (sessionId: string) => Promise<void>;
   openWorkspaceDirectory: (workspaceIdOrRelDir: string) => void;
@@ -457,15 +470,7 @@ export interface ShellStoreValue {
   openNotificationTarget: (id: string) => void;
 
   systemToasts: SystemToastItem[];
-  pushSystemToast: (
-    title: string,
-    detail?: string,
-    opts?: {
-      tone?: "success" | "warning";
-      permissionAppId?: AppId;
-      durationMs?: number;
-    }
-  ) => void;
+  pushSystemToast: (title: string, detail?: string, opts?: ToastOptions) => void;
   dismissSystemToast: (id: string) => void;
 }
 
@@ -489,13 +494,18 @@ export function ShellStoreProvider({
   const restoreSetRef = useRef<string[]>([]);
   const latestMutationSeqRef = useRef(0);
   const inFlightPatchCountRef = useRef(0);
-  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const noticeSeqRef = useRef(1);
+  const { systemToasts, pushSystemToast, dismissSystemToast, pushStatusNotice, notify } = useSystemToasts();
 
   const [dataRoot, setDataRoot] = useState("");
   const [defaultDataRoot, setDefaultDataRoot] = useState("");
   const [storageOverview, setStorageOverview] =
     useState<DataRootStorageOverview | null>(null);
+  const [currentVersion, setCurrentVersion] = useState("");
+  const [restartOpen, setRestartOpen] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const restartPending = useRef(false);
+  const [transferCount, setTransferCount] = useState(0);
+  const transferring = transferCount > 0;
   const [updateInfo, setUpdateInfo] = useState<SystemUpdateInfo | null>(null);
   const [dataRootMigration, setDataRootMigration] =
     useState<DataRootMigrationState | null>(null);
@@ -515,10 +525,6 @@ export function ShellStoreProvider({
   const [fsChangeVersion, setFsChangeVersion] = useState(0);
   const [fsClipboard, setFsClipboard] = useState<FsClipboardState | null>(null);
   const [activeFsDrag, setActiveFsDrag] = useState<ActiveFsDrag | null>(null);
-  const [statusNotice, setStatusNotice] = useState<{
-    id: number;
-    text: string;
-  } | null>(null);
 
   const [snapshotReady, setSnapshotReady] = useState(false);
   const [booting, setBooting] = useState(true);
@@ -702,8 +708,9 @@ export function ShellStoreProvider({
     handleStreamChunk: (evt: {
       session_id: string;
       message_id: string;
-      chunk: string;
-      content: string;
+      chunk?: string;
+      progress?: ExecutionEvent;
+      content?: string;
     }) => void;
     handleArtifactsDelivered: (evt: {
       session_id: string;
@@ -720,7 +727,6 @@ export function ShellStoreProvider({
       notifications?: SystemNotificationRecord[];
     }) => void;
     setSelectedSettingsHarnessId: (id: string | null) => void;
-    pushSystemToast: ShellStoreValue["pushSystemToast"];
   } | null>(null);
 
   setActiveUiScaleFactor(preference.ui_scale / 100);
@@ -860,18 +866,6 @@ export function ShellStoreProvider({
     },
     [iframeController, setPendingVibeDraft]
   );
-
-  const pushStatusNotice = useCallback((text: string) => {
-    if (noticeTimerRef.current !== null) {
-      clearTimeout(noticeTimerRef.current);
-    }
-    const id = noticeSeqRef.current++;
-    setStatusNotice({ id, text });
-    noticeTimerRef.current = setTimeout(() => {
-      noticeTimerRef.current = null;
-      setStatusNotice((cur) => (cur?.id === id ? null : cur));
-    }, 3200);
-  }, []);
 
   const setPreviewSnapZone = useCallback((zone: SnapZone | null) => {
     hudPreviewRef.current.zone = zone;
@@ -1950,6 +1944,7 @@ export function ShellStoreProvider({
             if (snap.storageOverview) {
               setStorageOverview(snap.storageOverview);
             }
+            setCurrentVersion(snap.currentVersion ?? snap.updateInfo?.current_version ?? "");
             setUpdateInfo(snap.updateInfo ?? null);
             setPreference(snap.preference);
             preferenceRef.current = snap.preference;
@@ -2133,7 +2128,7 @@ export function ShellStoreProvider({
           : isEn
             ? "Click to open permission settings"
             : "点击前往权限设置";
-      harnessChatHandlersRef.current?.pushSystemToast(title, detail, {
+      pushSystemToast(title, detail, {
         tone: "warning",
         permissionAppId: evt.app_id,
         durationMs: 6500,
@@ -2409,6 +2404,11 @@ export function ShellStoreProvider({
       }
     });
 
+    const offProgress = client.on("session.turnProgress", (payload) => {
+      const p = payload as { session_id: string; message_id: string; progress: ExecutionEvent };
+      if (p?.progress) harnessChatHandlersRef.current?.handleStreamChunk(p);
+    });
+
     const offStream = client.on("session.streamChunk", (payload) => {
       if (!payload || typeof payload !== "object") return;
       const p = payload as {
@@ -2480,6 +2480,8 @@ export function ShellStoreProvider({
 
     const offNotif = client.on("notifications.pushed", (payload) => {
       if (!payload || typeof payload !== "object") return;
+      const { notification } = payload as { notification?: SystemNotificationRecord };
+      if (notification) notify(notification);
       harnessChatHandlersRef.current?.handleNotificationsPushed(
         payload as {
           notification?: SystemNotificationRecord;
@@ -2648,6 +2650,7 @@ export function ShellStoreProvider({
       offHarnesses();
       offSessions();
       offStream();
+      offProgress();
       offArtifacts();
       offTurnDone();
       offNotif();
@@ -2665,6 +2668,8 @@ export function ShellStoreProvider({
     commitWindowList,
     iframeController,
     pushStatusNotice,
+    pushSystemToast,
+    notify,
     setOnboardingStage,
     setPendingVibeDraft,
     syncOpenFilesWindowsToWorkspaces,
@@ -2673,9 +2678,6 @@ export function ShellStoreProvider({
   useEffect(() => {
     return () => {
       clearHudSession();
-      if (noticeTimerRef.current !== null) {
-        clearTimeout(noticeTimerRef.current);
-      }
     };
   }, [clearHudSession]);
 
@@ -3897,9 +3899,11 @@ export function ShellStoreProvider({
     });
     const cancel = () => void client.call("hostFs.cancel", { id: request.id }).catch(() => undefined);
     signal.addEventListener("abort", cancel, { once: true });
+    setTransferCount(n => n + 1);
     try {
       return await client.call<string[]>("hostFs.transfer", request);
     } finally {
+      setTransferCount(n => n - 1);
       signal.removeEventListener("abort", cancel);
       off();
       setFsChangeVersion(v => v + 1);
@@ -4009,19 +4013,11 @@ export function ShellStoreProvider({
         await applyPostMigrationSnapshot(client);
         setDataRootMigration(null);
 
-        const isEn = preferenceRef.current.locale === "en-US";
-        harnessChatHandlersRef.current?.pushSystemToast(
-          isEn
-            ? "Data directory migrated automatically"
-            : "数据存储根目录已完成自动迁移",
-          `${res.data_root}/`,
-          { tone: "success", durationMs: 4200 }
-        );
       } catch (err) {
         setDataRootMigration(null);
         const isEn = preferenceRef.current.locale === "en-US";
         const msg = err instanceof Error ? err.message : String(err);
-        harnessChatHandlersRef.current?.pushSystemToast(
+        pushSystemToast(
           isEn ? "Data root migration failed" : "数据根目录迁移失败",
           msg,
           { tone: "warning", durationMs: 5200 }
@@ -4029,7 +4025,7 @@ export function ShellStoreProvider({
         throw err;
       }
     },
-    [applyPostMigrationSnapshot, clearHudSession, dataRoot]
+    [applyPostMigrationSnapshot, clearHudSession, dataRoot, pushSystemToast]
   );
 
   const resetDataRootToDefault = useCallback(async (): Promise<void> => {
@@ -4057,26 +4053,18 @@ export function ShellStoreProvider({
       await applyPostMigrationSnapshot(client);
       setDataRootMigration(null);
 
-      const isEn = preferenceRef.current.locale === "en-US";
-      harnessChatHandlersRef.current?.pushSystemToast(
-        isEn
-          ? "Restored default data storage root"
-          : "已恢复并迁移至默认数据根目录",
-        `${res.data_root}/`,
-        { tone: "success", durationMs: 4200 }
-      );
     } catch (err) {
       setDataRootMigration(null);
       const isEn = preferenceRef.current.locale === "en-US";
       const msg = err instanceof Error ? err.message : String(err);
-      harnessChatHandlersRef.current?.pushSystemToast(
+      pushSystemToast(
         isEn ? "Failed to restore default data root" : "恢复默认数据根目录失败",
         msg,
         { tone: "warning", durationMs: 5200 }
       );
       throw err;
     }
-  }, [applyPostMigrationSnapshot, clearHudSession, dataRoot, defaultDataRoot]);
+  }, [applyPostMigrationSnapshot, clearHudSession, dataRoot, defaultDataRoot, pushSystemToast]);
 
   const refreshDesktop = useCallback(async () => {
     const client = bridgeRef.current;
@@ -4703,12 +4691,57 @@ export function ShellStoreProvider({
     getAttachedAgentWindows,
   });
 
+  const requestRestart = useCallback(() => {
+    if (updateInfo?.mode !== "ready") return;
+    if (updateInfo.can_restart) setRestartOpen(true);
+    else pushStatusNotice(preferenceRef.current.locale === "en-US"
+      ? "Quit and reopen CrabUI to apply the update" : "退出并重新打开 CrabUI 即可应用更新");
+  }, [updateInfo, pushStatusNotice]);
+  const cancelRestart = useCallback(() => {
+    if (!restartPending.current) setRestartOpen(false);
+  }, []);
+  const confirmRestart = useCallback(async () => {
+    if (restartPending.current || !restartOpen || updateInfo?.mode !== "ready" || !updateInfo.can_restart ||
+        transferring || dataRootMigration || windowListRef.current.some(w => w.isOpen && w.closeGuard) ||
+        harnessChat.sessions.some(s => s.running)) return;
+    restartPending.current = true;
+    setRestarting(true);
+    const result = await bridgeRef.current?.call<{ restarting: boolean }>("system.restartForUpdate", {
+      version: updateInfo.latest_version,
+    }).catch(() => undefined);
+    if (result?.restarting) return;
+    restartPending.current = false;
+    setRestarting(false);
+    pushSystemToast(preferenceRef.current.locale === "en-US" ? "Unable to restart. Check active tasks and the update." :
+      "暂时无法重启，请检查运行中的任务和更新状态。", undefined, { tone: "error" });
+  }, [dataRootMigration, harnessChat.sessions, pushSystemToast, restartOpen, transferring, updateInfo]);
+
+  const checkUpdates = useCallback(async () => {
+    const result = await bridgeRef.current?.call<{ status: string; update_info: SystemUpdateInfo | null }>("system.checkUpdates", {});
+    if (result) setUpdateInfo(result.update_info);
+    return result?.status ?? "offline";
+  }, []);
+
+  const queueAction = useCallback(async (session_id: string, action: QueueAction, id?: string) => {
+    try {
+      const sess = harnessChat.sessions.find(s => s.id === session_id);
+      const turn_id = sess?.running ? sess.messages.at(-1)?.turn_id : null;
+      await bridgeRef.current?.call("session.queueAction", { session_id, action, id, turn_id });
+    } catch (error) {
+      pushStatusNotice(String(error));
+    }
+  }, [pushStatusNotice, harnessChat.sessions]);
+
+  const loadExecution = useCallback(async (session_id: string, message_id: string) => {
+    return bridgeRef.current?.call<ExecutionEvent[]>("session.execution", { session_id, message_id }) ?? [];
+  }, []);
+
   const sendUserMessage = useCallback(async (content: string) => {
     try {
       await harnessChat.sendUserMessage(content);
     } catch (err) {
       if (onboardingStageRef.current !== "done") setOnboardingStage("failed");
-      pushStatusNotice(err instanceof Error ? err.message : String(err));
+      throw err;
     }
   }, [harnessChat.sendUserMessage, pushStatusNotice, setOnboardingStage]);
 
@@ -4747,16 +4780,18 @@ export function ShellStoreProvider({
       setComposerFocusSeq((seq) => seq + 1);
 
       const isEn = preferenceRef.current.locale === "en-US";
-      harnessChat.pushSystemToast(
+      pushSystemToast(
         isEn
           ? "Vibe note sent to Agent Chat input"
           : "批注已发送至 Agent 会话输入框",
-        draft.sourceLabel
+        draft.sourceLabel,
+        { tone: "success", action: "chat" }
       );
     },
     [
       focusWindow,
       harnessChat,
+      pushSystemToast,
       iframeController,
       openApp,
       setPendingVibeDraft,
@@ -4779,7 +4814,6 @@ export function ShellStoreProvider({
     handleTurnCompleted: harnessChat.handleTurnCompleted,
     handleNotificationsPushed: harnessChat.handleNotificationsPushed,
     setSelectedSettingsHarnessId: harnessChat.setSelectedSettingsHarnessId,
-    pushSystemToast: harnessChat.pushSystemToast,
   };
 
   const availableStartAppIds = useMemo<AppId[]>(() => {
@@ -4810,6 +4844,14 @@ export function ShellStoreProvider({
       defaultDataRoot,
       storageOverview,
       updateInfo,
+      checkUpdates,
+      currentVersion,
+      requestRestart,
+      cancelRestart,
+      confirmRestart,
+      restartOpen,
+      restarting,
+      transferring,
       dataRootMigration,
       workspaces,
       installedAppIds,
@@ -4822,7 +4864,6 @@ export function ShellStoreProvider({
       fsChangeVersion,
       fsClipboard,
       activeFsDrag,
-      statusNotice,
 
       iframeController,
 
@@ -5011,7 +5052,11 @@ export function ShellStoreProvider({
       renameSession: harnessChat.renameSession,
       deleteSession: harnessChat.deleteSession,
       clearWorkspaceSessions: harnessChat.clearWorkspaceSessions,
+      draftInput: harnessChat.draftInput,
+      setDraftInput: harnessChat.setDraftInput,
       sendUserMessage,
+      queueAction,
+      loadExecution,
       abortSession: harnessChat.abortSession,
       openWorkspaceDirectory: harnessChat.openWorkspaceDirectory,
       openArtifactInView: harnessChat.openArtifactInView,
@@ -5022,15 +5067,18 @@ export function ShellStoreProvider({
       clearAllNotifications: harnessChat.clearAllNotifications,
       openNotificationTarget: harnessChat.openNotificationTarget,
 
-      systemToasts: harnessChat.systemToasts,
-      pushSystemToast: harnessChat.pushSystemToast,
-      dismissSystemToast: harnessChat.dismissSystemToast,
+      systemToasts,
+      pushSystemToast,
+      dismissSystemToast,
       openExternalUrl,
     }),
     [
       activateFsEntry,
       activeAgentRightTabId,
       activeFsDrag,
+      systemToasts,
+      dismissSystemToast,
+      pushSystemToast,
       agentRightTabs,
       appCatalog,
       attachWindowToAgent,
@@ -5082,6 +5130,8 @@ export function ShellStoreProvider({
       getWindowTitle,
       harnessChat,
       sendUserMessage,
+      queueAction,
+      loadExecution,
       holdingTaskbarWinId,
       iframeController,
       installedAppIds,
@@ -5164,7 +5214,6 @@ export function ShellStoreProvider({
       snapWindow,
       snapshotReady,
       statPath,
-      statusNotice,
       storageOverview,
       submitVibeComment,
       toggleFullscreenWindow,
@@ -5175,6 +5224,14 @@ export function ShellStoreProvider({
       toggleWindowVibeMode,
       unfocusAllWindows,
       updateInfo,
+      checkUpdates,
+      currentVersion,
+      requestRestart,
+      cancelRestart,
+      confirmRestart,
+      restartOpen,
+      restarting,
+      transferring,
       updateWindowBounds,
       updateWindowDirPath,
       windowList,

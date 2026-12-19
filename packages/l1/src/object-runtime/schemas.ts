@@ -209,6 +209,7 @@ export const SessionMetaRecordSchema = z.object({
 });
 
 export const SessionMessageRecordSchema = z.object({
+  request_id: z.string().optional(),
   id: z.string().min(1),
   role: z.enum(["user", "agent"]),
   timestamp: z.string().min(1),
@@ -218,8 +219,13 @@ export const SessionMessageRecordSchema = z.object({
   path_attachments: z.array(ChatPathAttachmentSchema).optional(),
   vibe_comments: z.array(VibeCommentItemSchema).optional(),
   artifacts: z.array(MessageArtifactSchema).optional(),
+  duration_ms: z.number().nonnegative().optional(),
+  turn_id: z.string().optional(),
   aborted: z.boolean().optional(),
   failure: z.string().optional(),
+  failure_code: z.enum(["harness", "launch", "native_session", "output_limit", "exit", "incomplete", "empty", "storage"]).optional(),
+  model_id: z.string().optional(),
+  reasoning_effort: z.string().optional(),
 });
 
 export const WindowTargetSchema = z.object({

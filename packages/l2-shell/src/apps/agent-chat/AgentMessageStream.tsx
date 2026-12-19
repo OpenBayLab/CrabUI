@@ -1,3 +1,4 @@
+import { agentMessageWidth, TurnActivity } from "./TurnActivity";
 import {
   useCallback,
   useEffect,
@@ -95,7 +96,7 @@ export function AgentMessageStream({
 }) {
   const theme = useTheme();
   const { locale, t } = useI18n();
-  const { openArtifactInView } = useShellStore();
+  const { openArtifactInView, queueAction } = useShellStore();
   const isRunning = Boolean(session.running);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -234,12 +235,6 @@ export function AgentMessageStream({
     ? theme.pillControl
     : theme.inputWell;
 
-  const showPendingDots =
-    isRunning &&
-    (!lastMessage ||
-      lastMessage.role === "user" ||
-      lastMessage.content.length === 0);
-
   return (
     <div
       style={{
@@ -338,9 +333,7 @@ export function AgentMessageStream({
             msg.content.length > 0 ||
             (msg.artifacts && msg.artifacts.length > 0) ||
             msg.aborted || msg.failure;
-          if (!hasBody && isRunning) {
-            return null;
-          }
+          const active = isRunning && lastMessage?.id === msg.id;
 
           return (
             <article
@@ -373,7 +366,7 @@ export function AgentMessageStream({
                   flexWrap: "wrap",
                 }}
               >
-                {msg.aborted || msg.failure ? (
+                {active ? <span data-chat-thinking="true" style={{ color: theme.textSecondary }}>•••</span> : msg.aborted || msg.failure ? (
                   <Prohibit
                     size={14}
                     weight="bold"
@@ -426,10 +419,11 @@ export function AgentMessageStream({
                 )}
               </div>
 
-              <SurfaceBox
+              <TurnActivity sessionId={session.id} message={msg} active={active} />
+              {hasBody && <SurfaceBox
                 token={theme.agentBubble}
                 radius={theme.radii.largeCard}
-                style={{ width: "100%", maxWidth: "98%" }}
+                style={agentMessageWidth}
                 innerStyle={{
                   padding: "16px 18px",
                   fontSize: 13.5,
@@ -441,7 +435,16 @@ export function AgentMessageStream({
                 }}
               >
                 {msg.failure ? (
-                  <div role="alert" style={{ color: theme.dangerText }}>{msg.failure}</div>
+                  <div role="alert" style={{ color: theme.dangerText }}>
+                    {msg.failure_code === "harness" ? <pre style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 280, overflowY: "auto" }}>{msg.failure}</pre> : msg.failure}
+                    {msg.failure_code === "output_limit" && msg.id === lastMessage?.id && session.external_session_id && !isRunning && (
+                      <div style={{ marginTop: 8 }}>
+                        <Button variant="secondary" size="sm" onClick={() => void queueAction(session.id, "continue", msg.id)}>
+                          {t("继续本轮", "Continue this turn")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 ) : msg.content ? (
                   <SanitizedMarkdownBody content={msg.content} />
                 ) : msg.aborted ? (
@@ -574,54 +577,12 @@ export function AgentMessageStream({
                     ))}
                   </div>
                 )}
-              </SurfaceBox>
+              </SurfaceBox>}
             </article>
           );
         })}
 
-        {showPendingDots && (
-          <div
-            data-chat-thinking="true"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "4px 6px",
-              animation: `crabui-msg-agent-launch 360ms ${AGENT_MSG_SPRING} both, crabui-msg-fade-in 140ms ease-out both`,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 12.2,
-                fontWeight: 620,
-                color: theme.textMuted,
-              }}
-            >
-              {currentHarnessName}
-            </span>
-            <div
-              aria-hidden="true"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 3.5,
-              }}
-            >
-              {[0, 1, 2].map((idx) => (
-                <span
-                  key={idx}
-                  style={{
-                    width: 4.5,
-                    height: 4.5,
-                    borderRadius: "50%",
-                    background: theme.textMuted,
-                    animation: `crabui-thinking-dot 1.05s ${idx * 130}ms ease-in-out infinite`,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+
       </div>
 
       <MessageTimelineRail

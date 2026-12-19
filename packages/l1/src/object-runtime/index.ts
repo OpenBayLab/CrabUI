@@ -32,7 +32,7 @@ import {
   recordInterceptedExternalUrlOnDisk,
   reinstallPreinstalledAppOnDisk,
   scanAppCatalogOnDisk,
-  seedPreinstalledAppsOnFirstBootOnDisk,
+  syncPreinstalledAppsOnDisk,
   toolCopyPathOnDisk,
   toolCreateDirectoryOnDisk,
   toolDeletePathOnDisk,
@@ -121,6 +121,8 @@ import {
   type WorkspaceEntryData,
 } from "./schemas";
 import { KeyedSerialQueue } from "./serial-lock";
+export { KeyedSerialQueue };
+export { readExecution, recordExecution, restoreQueue, saveQueue, snapshot } from "./session-activity";
 import {
   syncAllWorkspacesCrabuiFilesOnDisk,
   syncWorkspaceCrabuiFilesOnDisk,
@@ -1265,7 +1267,7 @@ export function createObjectRuntime(
           listener({ paths });
         }
       }
-      if (shouldDesktop) {
+      if (shouldDesktop && !migrating) {
         void emitDesktopChangedNow();
       }
     }, 45);
@@ -1444,10 +1446,11 @@ export function createObjectRuntime(
   }
 
   async function readAndSyncDesktopSnapshot(): Promise<DesktopSnapshot> {
-    await ensureDesktopWorkspaceDir();
-    const listing = await listDirectoryInternal("workspaces/desktop");
-    const desktopEntries = filterDesktopCanvasEntries(listing.entries);
+    // Migration must drain directory enumeration too, before a late layout write recreates the old root.
     return serialQueue.run(desktopLayoutPath, async () => {
+      await ensureDesktopWorkspaceDir();
+      const listing = await listDirectoryInternal("workspaces/desktop");
+      const desktopEntries = filterDesktopCanvasEntries(listing.entries);
       const existing = await loadDesktopLayoutFromDisk();
       const packed = packDesktopLayout(desktopEntries, existing);
       const changed = JSON.stringify(existing) !== JSON.stringify(packed);
@@ -1981,9 +1984,12 @@ export function createObjectRuntime(
     },
 
     async init(): Promise<void> {
-      const isFirstBoot =
-        !(await fileExists(preferencePath)) ||
-        !(await fileExists(workspacesConfigPath));
+      const pendingInstall = path.join(configsDir, ".installing");
+      // Configs are created before the bundled apps. A failed copy must not look like a completed install.
+      const isFirstBoot = await fileExists(pendingInstall) ||
+        (!(await fileExists(desktopLayoutPath)) &&
+          (!(await fileExists(preferencePath)) || !(await fileExists(workspacesConfigPath))));
+      if (isFirstBoot) await atomicWriteTextFile(pendingInstall, "1");
 
       for (const dirName of L0_PLURAL_DIRS) {
         await fs.mkdir(path.join(dataRoot, dirName), { recursive: true });
@@ -2030,11 +2036,8 @@ export function createObjectRuntime(
         preferenceCanonical = canonicalPreferenceJson(initialPref);
       }
 
+      await syncPreinstalledAppsOnDisk({ dataRoot, assetsRoot, isFirstBoot });
       if (isFirstBoot) {
-        await seedPreinstalledAppsOnFirstBootOnDisk({
-          dataRoot,
-          assetsRoot,
-        });
         await seedInitialL2DesktopShortcutsInternal(preference.locale);
         await ensureOnboardingGuideInternal(false);
       }
@@ -2065,6 +2068,7 @@ export function createObjectRuntime(
       recentConfig = await loadRecentFromDisk();
       recentCanonical = JSON.stringify(recentConfig);
       await readAndSyncDesktopSnapshot();
+      if (isFirstBoot) await fs.rm(pendingInstall, { force: true });
 
       startWatchers();
     },

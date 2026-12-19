@@ -292,7 +292,34 @@ export interface MessageArtifact {
   kind: FsVisualKind;
 }
 
+export interface ExecutionEvent {
+  kind: "running" | "thinking" | "tool" | "tool_done" | "writing" | "completed" | "aborted" | "failed";
+  elapsed_ms: number;
+  text?: string;
+}
+
+export interface QueuedMessage {
+  id: string;
+  content: string;
+  model_id?: string;
+  reasoning_effort?: ReasoningEffortLevel;
+  attached_windows?: AttachedWindowContext[];
+  path_attachments?: ChatPathAttachment[];
+  vibe_comments?: VibeCommentItem[];
+}
+
+export type QueueAction = "sendNow" | "remove" | "resume" | "continue";
+
+export type TurnFailure = "harness" | "launch" | "native_session" | "output_limit" | "exit" | "incomplete" | "empty" | "storage";
+
 export interface SessionMessageRecord {
+  request_id?: string;
+  duration_ms?: number;
+  failure_code?: TurnFailure;
+  model_id?: string;
+  reasoning_effort?: ReasoningEffortLevel;
+  turn_id?: string;
+  progress?: ExecutionEvent;
   id: string;
   role: "user" | "agent";
   timestamp: string;
@@ -317,6 +344,9 @@ export interface SessionMetaRecord {
 }
 
 export interface ChatSessionRecord extends SessionMetaRecord {
+  queue?: QueuedMessage[];
+  queue_paused?: boolean;
+  queue_error?: boolean;
   messages: SessionMessageRecord[];
   running?: boolean;
 }
@@ -489,12 +519,16 @@ export interface DataRootChangedEvent {
 }
 
 export interface SystemUpdateInfo {
+  can_restart?: boolean;
+  error?: "download" | "validation" | "storage";
+  mode?: "desktop" | "downloading" | "failed" | "ready";
   current_version: string;
   latest_version: string;
   release_url: string;
 }
 
 export interface BootstrapSnapshot {
+  currentVersion?: string;
   dataRoot: string;
   defaultDataRoot?: string;
   storageOverview?: DataRootStorageOverview;

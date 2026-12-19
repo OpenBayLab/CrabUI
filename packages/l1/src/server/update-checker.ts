@@ -136,8 +136,10 @@ export interface ReleaseUpdateCheckerOptions {
 }
 
 export interface ReleaseUpdateChecker {
+  readonly currentVersion: string;
   init(): Promise<void>;
   getUpdateInfo(): SystemUpdateInfo | null;
+  checkManual(): Promise<"offline" | "limited" | "current" | "available">;
   checkNow(): Promise<SystemUpdateInfo | null>;
   reloadFromCache(): Promise<SystemUpdateInfo | null>;
   close(): void;
@@ -154,7 +156,7 @@ export function createReleaseUpdateChecker(
     options.currentVersion?.trim() ||
     process.env.CRABUI_CURRENT_VERSION_OVERRIDE?.trim() ||
     l1Pkg.version ||
-    "0.1.1";
+    "0.2.0";
   const currentVersion =
     normalizeSemverString(rawCurrentVersion) ?? rawCurrentVersion;
 
@@ -175,6 +177,7 @@ export function createReleaseUpdateChecker(
       Boolean(process.env.CRABUI_EXTERNAL_URL_LOG) ||
       process.env.CRABUI_DISABLE_UPDATE_CHECK === "1");
 
+  let outcome: "offline" | "limited" | "ok" = "offline";
   let currentUpdateInfo: SystemUpdateInfo | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let inFlightCheck: Promise<SystemUpdateInfo | null> | null = null;
@@ -229,6 +232,7 @@ export function createReleaseUpdateChecker(
       return currentUpdateInfo;
     }
 
+    outcome = "offline";
     const cache = await objectRuntime.readUpdateCheckCache();
 
     const headers: Record<string, string> = {
@@ -256,6 +260,7 @@ export function createReleaseUpdateChecker(
     const completedAt = nowFn();
 
     if (res.status === 304) {
+      outcome = "ok";
       await objectRuntime.writeUpdateCheckCache({
         ...cache,
         last_checked_at_ms: completedAt,
@@ -270,6 +275,7 @@ export function createReleaseUpdateChecker(
     }
 
     if (res.status === 404) {
+      outcome = "ok";
       await objectRuntime.writeUpdateCheckCache({
         last_checked_at_ms: completedAt,
         latest_version: null,
@@ -282,6 +288,7 @@ export function createReleaseUpdateChecker(
     if (res.status === 403 || res.status === 429) {
       const retryAfterSec = Number(res.headers.get("retry-after"));
       const resetEpochSec = Number(res.headers.get("x-ratelimit-reset"));
+      outcome = "limited";
       let backoffUntil = completedAt + MIN_RATE_LIMIT_BACKOFF_MS;
       if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
         backoffUntil = Math.max(
@@ -358,6 +365,7 @@ export function createReleaseUpdateChecker(
       release_url: releaseUrl,
     });
 
+    outcome = "ok";
     const nextInfo = computeUpdateInfoFromValues(parsedVersion, releaseUrl);
     applyNextUpdateInfo(nextInfo);
     return currentUpdateInfo;
@@ -405,6 +413,7 @@ export function createReleaseUpdateChecker(
   }
 
   return {
+    currentVersion,
     async init(): Promise<void> {
       const cache = await objectRuntime.readUpdateCheckCache();
       currentUpdateInfo = computeUpdateInfoFromValues(
@@ -437,6 +446,13 @@ export function createReleaseUpdateChecker(
       return currentUpdateInfo;
     },
 
+    async checkManual() {
+      const cache = await objectRuntime.readUpdateCheckCache();
+      if (cache.backoff_until_ms && cache.backoff_until_ms > nowFn()) return "limited";
+      const result = await checkNow();
+      if (outcome !== "ok") return outcome;
+      return result ? "available" : "current";
+    },
     checkNow,
     reloadFromCache,
 

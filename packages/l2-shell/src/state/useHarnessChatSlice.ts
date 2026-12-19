@@ -1,9 +1,12 @@
+import { flushSync } from "react-dom";
+import { useSessionDraft } from "./useSessionDraft";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AttachedWindowContext,
   BootstrapSnapshot,
   ChatPathAttachment,
   ChatSessionRecord,
+  ExecutionEvent,
   FsEntryItem,
   HarnessCliActionKey,
   HarnessConfigItem,
@@ -27,14 +30,6 @@ import {
 } from "@crabui/ui";
 import { emptyCliMappings, cliExecutableToken } from "@crabui/shell-bridge";
 import type { SettingsSection, WindowOpenOptions } from "./windowHelpers";
-
-export interface SystemToastItem {
-  id: string;
-  title: string;
-  detail?: string;
-  tone?: "success" | "warning";
-  permissionAppId?: AppId;
-}
 
 export function useHarnessChatSlice({
   bridgeRef,
@@ -83,14 +78,13 @@ export function useHarnessChatSlice({
   const [reasoningEffortId, setReasoningEffortIdState] =
     useState<ReasoningEffortLevel>("");
 
-  const [pathAttachments, setPathAttachments] = useState<ChatPathAttachment[]>(
-    []
-  );
-  const [vibeComments, setVibeComments] = useState<VibeCommentItem[]>([]);
+  const { draft, setPaths: setPathAttachments, setNotes: setVibeComments, setText, claim, newDraft } =
+    useSessionDraft(activeSessionId, draftWorkspaceId, draftHarnessId);
+  const { paths: pathAttachments, notes: vibeComments } = draft;
+  const creating = useRef(new Map<string, Promise<{ session: ChatSessionRecord; turn_id?: string }>>());
   const [notifications, setNotifications] = useState<
     SystemNotificationRecord[]
   >([]);
-  const [systemToasts, setSystemToasts] = useState<SystemToastItem[]>([]);
 
   const harnessesConfigRef = useRef(harnessesConfig);
   const harnessMutationSeqRef = useRef(0);
@@ -98,17 +92,7 @@ export function useHarnessChatSlice({
   const inFlightHarnessSavesRef = useRef(0);
   const lastHarnessSavePromiseRef = useRef<Promise<unknown>>(Promise.resolve());
   const prevDefaultHarnessRef = useRef<string>("");
-  const toastTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>(
-    {}
-  );
   const attachmentSeqRef = useRef(1);
-
-  useEffect(() => {
-    const timers = toastTimersRef.current;
-    return () => {
-      Object.values(timers).forEach((t) => clearTimeout(t));
-    };
-  }, []);
 
   useEffect(() => {
     if (workspaces.length === 0) return;
@@ -741,9 +725,10 @@ export function useHarnessChatSlice({
       if (workspaceId && workspaces.some((w) => w.id === workspaceId)) {
         setDraftWorkspaceId(workspaceId);
       }
+      newDraft();
       setActiveSessionIdState(null);
     },
-    [workspaces]
+    [workspaces, newDraft]
   );
 
   const renameSession = useCallback(
@@ -755,15 +740,10 @@ export function useHarnessChatSlice({
       );
       const client = bridgeRef.current;
       if (!client) return;
-      const res = await client
-        .call<{ sessions?: ChatSessionRecord[] }>("session.rename", {
+      await client.call("session.rename", {
           session_id: sessionId,
           title: trimmed,
-        })
-        .catch(() => null);
-      if (res?.sessions) {
-        setSessions(res.sessions);
-      }
+      }).catch(() => undefined);
     },
     [bridgeRef]
   );
@@ -782,14 +762,9 @@ export function useHarnessChatSlice({
         return remaining;
       });
       if (!client) return;
-      const res = await client
-        .call<{ sessions?: ChatSessionRecord[] }>("session.delete", {
+      await client.call("session.delete", {
           session_id: sessionId,
-        })
-        .catch(() => null);
-      if (res?.sessions) {
-        setSessions(res.sessions);
-      }
+      }).catch(() => undefined);
     },
     [bridgeRef]
   );
@@ -807,14 +782,9 @@ export function useHarnessChatSlice({
         return remaining;
       });
       if (!client) return;
-      const res = await client
-        .call<{ sessions?: ChatSessionRecord[] }>("session.clearByWorkspace", {
+      await client.call("session.clearByWorkspace", {
           workspace_id: workspaceId,
-        })
-        .catch(() => null);
-      if (res?.sessions) {
-        setSessions(res.sessions);
-      }
+      }).catch(() => undefined);
     },
     [bridgeRef]
   );
@@ -838,16 +808,16 @@ export function useHarnessChatSlice({
         return next;
       });
     },
-    []
+    [setPathAttachments]
   );
 
   const removePathAttachment = useCallback((id: string) => {
     setPathAttachments((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+  }, [setPathAttachments]);
 
   const clearPathAttachments = useCallback(() => {
     setPathAttachments([]);
-  }, []);
+  }, [setPathAttachments]);
 
   const appendVibeComment = useCallback(
     (incoming: Omit<VibeCommentItem, "id">): VibeCommentItem => {
@@ -858,16 +828,16 @@ export function useHarnessChatSlice({
       setVibeComments((prev) => [...prev, item]);
       return item;
     },
-    []
+    [setVibeComments]
   );
 
   const removeVibeComment = useCallback((id: string) => {
     setVibeComments((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+  }, [setVibeComments]);
 
   const clearVibeComments = useCallback(() => {
     setVibeComments([]);
-  }, []);
+  }, [setVibeComments]);
 
   const sendUserMessage = useCallback(
     async (rawContent: string) => {
@@ -881,6 +851,7 @@ export function useHarnessChatSlice({
           ? sessions.find((s) => s.id === activeSessionId) ?? null
           : null;
 
+      if (activeSessionId && !currentSess) throw new Error("Session no longer exists");
       const targetWorkspaceId = currentSess
         ? currentSess.workspace_id
         : draftWorkspaceId;
@@ -917,39 +888,44 @@ export function useHarnessChatSlice({
       const attachedVibes =
         vibeComments.length > 0 ? [...vibeComments] : undefined;
 
-      const res = await client.call<{
-        session: ChatSessionRecord;
-        turn_id: string;
-      }>("session.sendMessage", {
-        session_id: currentSess?.id,
+      const submitted = claim();
+      if (!submitted) return;
+      const first = currentSess ? undefined : creating.current.get(submitted.key);
+      const send = (sid?: string) => client.call<{ session: ChatSessionRecord; turn_id?: string }>("session.sendMessage", {
+        request_id: submitted.request,
+        session_id: sid,
         workspace_id: targetWorkspaceId,
         harness_id: targetHarnessId,
         content: rawContent,
         model_id: activeModel?.id || undefined,
         reasoning_effort: effectiveEffort || undefined,
-        attached_windows:
-          attachedWindows.length > 0 ? attachedWindows : undefined,
+        attached_windows: attachedWindows.length ? attachedWindows : undefined,
         path_attachments: attachedPaths,
         vibe_comments: attachedVibes,
       });
-
-      if (res?.session) {
-        setPathAttachments(items => items.filter(a => !attachedPaths?.includes(a)));
-        setVibeComments(items => items.filter(v => !attachedVibes?.includes(v)));
-        if (trimmed) onUserTurn(res.session.id, res.turn_id);
-        setSessions((prev) => {
-          const exists = prev.some((s) => s.id === res.session.id);
-          if (exists) {
-            return prev.map((s) =>
-              s.id === res.session.id ? res.session : s
-            );
-          }
-          return [res.session, ...prev];
-        });
-        setActiveSessionIdState(res.session.id);
+      // The first RPC creates the session. Later messages from this draft must wait for its ID.
+      const pending = first ? first.then(res => send(res.session.id)) : send(currentSess?.id);
+      if (!currentSess && !first) creating.current.set(submitted.key, pending);
+      try {
+        const res = await pending;
+        if (trimmed && res.turn_id) onUserTurn(res.session.id, res.turn_id);
+        if (!currentSess && !first) {
+          // The sessions.changed render can still be pending when the RPC resolves.
+          flushSync(() => {
+            if (!submitted.bind(res.session.id)) return;
+            setSessions(prev => prev.some(s => s.id === res.session.id) ? prev : [res.session, ...prev]);
+            setActiveSessionIdState(res.session.id);
+          });
+        }
+      } catch (error) {
+        submitted.recover();
+        throw error;
+      } finally {
+        if (creating.current.get(submitted.key) === pending) creating.current.delete(submitted.key);
       }
     },
     [
+      claim,
       activeSessionId,
       agentModelId,
       bridgeRef,
@@ -969,16 +945,10 @@ export function useHarnessChatSlice({
     async (sessionId: string) => {
       const client = bridgeRef.current;
       if (!client) return;
-      const res = await client
-        .call<{ sessions?: ChatSessionRecord[] }>("session.abort", {
-          session_id: sessionId,
-        })
-        .catch(() => null);
-      if (res?.sessions) {
-        setSessions(res.sessions);
-      }
+      const turn = sessions.find(s => s.id === sessionId)?.messages.at(-1)?.turn_id;
+      if (turn) await client.call("session.abort", { session_id: sessionId, turn_id: turn }).catch(() => undefined);
     },
-    [bridgeRef]
+    [bridgeRef, sessions]
   );
 
   const openWorkspaceDirectory = useCallback(
@@ -1016,44 +986,6 @@ export function useHarnessChatSlice({
       openArtifactFileInAgentRight(artifact.path, artifact.dir_path);
     },
     [openApp, openArtifactFileInAgentRight]
-  );
-
-  const dismissSystemToast = useCallback((id: string) => {
-    const timer = toastTimersRef.current[id];
-    if (timer) {
-      clearTimeout(timer);
-      delete toastTimersRef.current[id];
-    }
-    setSystemToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const pushSystemToast = useCallback(
-    (
-      title: string,
-      detail?: string,
-      opts?: {
-        tone?: "success" | "warning";
-        permissionAppId?: AppId;
-        durationMs?: number;
-      }
-    ) => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setSystemToasts((prev) => [
-        ...prev.slice(-2),
-        {
-          id,
-          title,
-          detail,
-          tone: opts?.tone,
-          permissionAppId: opts?.permissionAppId,
-        },
-      ]);
-      toastTimersRef.current[id] = setTimeout(() => {
-        delete toastTimersRef.current[id];
-        setSystemToasts((prev) => prev.filter((item) => item.id !== id));
-      }, opts?.durationMs ?? 2400);
-    },
-    []
   );
 
   const markNotificationRead = useCallback(
@@ -1285,8 +1217,9 @@ export function useHarnessChatSlice({
     (evt: {
       session_id: string;
       message_id: string;
-      chunk: string;
-      content: string;
+      chunk?: string;
+      progress?: ExecutionEvent;
+      content?: string;
     }) => {
       setSessions((prev) =>
         prev.map((s) => {
@@ -1295,7 +1228,7 @@ export function useHarnessChatSlice({
           return {
             ...s,
             messages: s.messages.map((m) =>
-              m.id === evt.message_id ? { ...m, content: evt.content } : m
+              m.id === evt.message_id ? { ...m, ...(evt.progress ? { progress: evt.progress } : { content: evt.content ?? m.content }) } : m
             ),
           };
         })
@@ -1312,7 +1245,7 @@ export function useHarnessChatSlice({
     }) => {
       setSessions((prev) =>
         prev.map((s) => {
-          if (s.id !== evt.session_id) return s;
+          if (s.id !== evt.session_id || !s.running || s.messages.at(-1)?.id !== evt.message_id) return s;
           return {
             ...s,
             messages: s.messages.map((m) =>
@@ -1336,16 +1269,11 @@ export function useHarnessChatSlice({
       setSessions((prev) =>
         prev.map((s) => {
           if (s.id !== evt.session_id) return s;
-          const hasMsg = s.messages.some((m) => m.id === evt.message.id);
-          const nextMessages = hasMsg
-            ? s.messages.map((m) =>
-                m.id === evt.message.id ? evt.message : m
-              )
-            : [...s.messages, evt.message];
+          if (!s.running || s.messages.at(-1)?.id !== evt.message.id) return s;
           return {
             ...s,
             running: false,
-            messages: nextMessages,
+            messages: [...s.messages.slice(0, -1), evt.message],
           };
         })
       );
@@ -1416,6 +1344,8 @@ export function useHarnessChatSlice({
     renameSession,
     deleteSession,
     clearWorkspaceSessions,
+    draftInput: draft.text,
+    setDraftInput: setText,
     sendUserMessage,
     abortSession,
     openWorkspaceDirectory,
@@ -1427,9 +1357,6 @@ export function useHarnessChatSlice({
     clearAllNotifications,
     openNotificationTarget,
 
-    systemToasts,
-    pushSystemToast,
-    dismissSystemToast,
 
     applyBootstrapData,
     handleHarnessesChanged,

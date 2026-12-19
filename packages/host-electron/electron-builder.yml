@@ -9,6 +9,8 @@ directories:
 files:
   - "**/*"
 extraResources:
+  - from: dist/core.cjs
+    to: core.cjs
   - from: ../l2-shell/dist
     to: l2-shell
     filter:

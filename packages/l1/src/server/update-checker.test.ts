@@ -199,6 +199,7 @@ describe("GitHub Releases formal SemVer update checker", () => {
     await checkerRateLimited.checkNow();
     const savedCache = await objectRuntime.readUpdateCheckCache();
     expect(savedCache.backoff_until_ms).toBe(resetSec * 1000);
+    expect(await checkerRateLimited.checkManual()).toBe("limited");
     checkerRateLimited.close();
 
     // 即使远端误返 prerelease 也严格忽略

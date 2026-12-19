@@ -2,11 +2,12 @@ import crypto from "node:crypto";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { bootstrapL1, type L1RuntimeInstance } from "../index";
 import { createObjectRuntime, type ObjectRuntime } from "../object-runtime/index";
 import {
   InvalidCliTemplateError,
+  emptyCliMappings,
   formatPromptWithContext,
   parseAndInjectCliTemplate,
   parseModelListOutput,
@@ -422,6 +423,27 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
     decoder.push(`{"type":"delta","delta":"JSONL line"}\n`);
     decoder.flush();
     expect(chunks.join("")).toBe("Hello **CrabUI**\nJSONL line");
+  });
+
+  it("separates public results from hidden reasoning, tool data and incomplete turns", () => {
+    for (const [input, result] of [
+      [[{ event: "init", conversation_id: "sess" }, { event: "result", result: { conversation_id: "sess", status: "SUCCESS", response: "ok" } }], "ok"],
+      [[{ type: "system", subtype: "init", session_id: "" }, { type: "tool_result", is_error: true, output: "secret" },
+        { type: "result", session_id: "sess", exit_code: 0, text: "ok" }], "ok"],
+      [[{ payloads: [{ text: "secret" }], meta: { agentMeta: { sessionId: "sess" }, stopReason: "stop", replayInvalid: true, finalAssistantVisibleText: "ok" } }], "ok"],
+      [[{ type: "thread.started", thread_id: "sess" }, { type: "item.completed", item: { type: "agent_message", phase: "commentary", text: "working" } },
+        { type: "turn.completed" }], undefined],
+    ] as const) {
+      const output: unknown[] = [];
+      const decoder = createHarnessStreamDecoder(text => output.push(text), true, (...args) => output.push(args));
+      const stream = input.map(row => JSON.stringify(row, null, "payloads" in row ? 2 : undefined)).join("\n");
+      for (const c of stream) decoder.push(c);
+      decoder.flush();
+      expect(decoder.sessionId).toEqual("sess");
+      expect(decoder.finalText).toEqual(result);
+      expect(decoder.failed).toEqual(!result);
+      expect(JSON.stringify(output)).not.toContain("secret");
+    }
   });
 
   it("never promotes status frames to an assistant reply", () => {
@@ -891,7 +913,7 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
     }
   });
 
-  it("serializes <attached_paths> + <vibe_annotations>, non-file window fallback, pure vibeComments default guidance, and onboarding guide restoration", async () => {
+  it("serializes <attached_paths> + <vibe_annotations>, non-file window fallback, annotation-only questions, and onboarding guide restoration", async () => {
     const combinedZh = formatPromptWithContext({
       content: "",
       locale: "zh-CN",
@@ -922,9 +944,7 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
       ],
     });
 
-    expect(combinedZh.displayContent).toBe(
-      "请结合以上附带路径与批注修改对应文件并回传更新后的产物。"
-    );
+    expect(combinedZh.displayContent).toBe("");
     expect(combinedZh.finalPrompt).toBe(
       [
         "[CrabUI Context: Read ./CRABUI.md to deliver created/updated files back to the UI via SendFiles.]",
@@ -942,7 +962,6 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
           "   note: 将阈值告警颜色改为珊瑚主色。",
           "</vibe_annotations>",
         ].join("\n"),
-        "请结合以上附带路径与批注修改对应文件并回传更新后的产物。",
       ].join("\n\n")
     );
 
@@ -982,12 +1001,10 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
         },
       ],
     });
-    expect(pureVibeZh.displayContent).toBe(
-      "请结合以上批注修改对应内容并回传更新后的产物。"
-    );
+    expect(pureVibeZh.displayContent).toBe("");
     expect(pureVibeZh.finalPrompt).not.toContain("<attached_paths");
     expect(pureVibeZh.finalPrompt).toContain('<vibe_annotations count="1">');
-    expect(pureVibeZh.finalPrompt.endsWith(pureVibeZh.displayContent)).toBe(
+    expect(pureVibeZh.finalPrompt.endsWith("</vibe_annotations>")).toBe(
       true
     );
 
@@ -1004,9 +1021,7 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
         },
       ],
     });
-    expect(pureVibeEn.displayContent).toBe(
-      "Please update the corresponding content based on the Vibe annotations above, and deliver the updated artifacts."
-    );
+    expect(pureVibeEn.displayContent).toBe("");
     expect(pureVibeEn.finalPrompt).toContain(
       '1. [widget] window="Analytics · Overview" target="Header KPI"'
     );
@@ -1029,6 +1044,79 @@ describe("harness-runtime CLI lexical safety, token lifecycle, PathOutOfBounds, 
     const restoredStat = await ort.statPath(guideRel);
     expect(restoredStat.isDirectory).toBe(false);
     expect(restoredStat.sizeBytes).toBeGreaterThan(50);
+  });
+
+  it("queues while running, survives restart, interrupts and drains on the original native ID", async () => {
+    const ort = createObjectRuntime({ dataRoot: path.join(TMP_BASE, crypto.randomUUID()), assetsRoot: ASSETS_ROOT });
+    activeObjectRuntimes.push(ort);
+    await ort.init();
+    let rt = createHarnessRuntime({ objectRuntime: ort });
+    await rt.init();
+    const cmd = "workspaces/desktop/queue.cjs";
+    await ort.writeFileBytes(cmd, 'const [id,msg] = process.argv.slice(2); setTimeout(()=>console.log(id+msg),msg==="wait"?8000:10)');
+    const host = (await ort.statPath(cmd)).hostPath;
+    try {
+      await rt.saveConfig({ default_harness_id: "queue", items: [{
+        id: "queue", name: "Queue", vendor: "Test", binary: process.execPath, enabled: true, is_custom: true, description: "queue", models: [], slash_commands: [],
+        cli_mappings: { ...emptyCliMappings(), createSession: `"${process.execPath}" -e "console.log('bound')"`,
+          sendMessage: `"${process.execPath}" "${host}" {session} {prompt}` },
+      }] });
+      const args = { workspace_id: "ws-desktop", harness_id: "queue", content: "wait" };
+      const request = { ...args, request_id: "first-accept" };
+      const first = rt.submitMessage(request);
+      await expect(rt.submitMessage({ ...request, session_id: "wrong-session" })).rejects.toThrow("Request already consumed");
+      const [turn, duplicate] = await Promise.all([first, rt.submitMessage(request)]);
+      expect(turn.session.id).toBe(duplicate.session.id);
+      expect(rt.listSessions()).toHaveLength(1);
+      const sid = turn.session.id;
+      const enqueue = (content: string) => rt.submitMessage({ ...args, content, session_id: sid });
+      await Promise.all([enqueue("a"), enqueue("b"), enqueue("c")]);
+      await rt.abortSession(sid, "stale-turn");
+      await rt.queueAction(sid, "sendNow", rt.listSessions()[0].queue![0].id, "stale-turn");
+      expect(rt.listSessions()[0].running).toBe(true);
+      const session = () => rt.listSessions()[0]!;
+      expect(session().queue?.map(m => m.content)).toEqual(["a", "b", "c"]);
+      await rt.queueAction(sid, "remove", session().queue![1]!.id);
+      await rt.abortSession(sid);
+      expect((await turn.completion)?.aborted).toBe(true);
+      await rt.close();
+      rt = createHarnessRuntime({ objectRuntime: ort });
+      await rt.init();
+      expect(session().queue_paused).toBe(true);
+      await expect(rt.submitMessage({ ...request, workspace_id: "other" })).rejects.toThrow("Request already consumed");
+      await expect(rt.submitMessage({ ...request, harness_id: "other" })).rejects.toThrow("Request already consumed");
+      await expect(rt.submitMessage({ ...request, content: "changed" })).rejects.toThrow("Request already consumed");
+      expect((await rt.submitMessage(request)).session.id).toBe(sid);
+      expect(rt.listSessions()).toHaveLength(1);
+      const queueFile = `sessions/${sid}/queue.json`;
+      const queued = session().queue!;
+      await rt.close();
+      await ort.writeFileBytes(queueFile, JSON.stringify([{ id: request.request_id, content: "wait" }, ...queued, queued[0]]));
+      rt = createHarnessRuntime({ objectRuntime: ort });
+      await rt.init();
+      expect(session().queue?.map(m => m.content)).toEqual(["a", "c"]);
+      await Promise.all([rt.queueAction(sid, "resume", ""), rt.queueAction(sid, "resume", "")]);
+      await vi.waitFor(() => {
+        expect(session().messages.at(-1)?.content.trim()).toBe("boundc");
+        expect(rt.isBusy()).toBe(false);
+      }, { timeout: 6000 });
+      expect(session().messages.filter(m => m.role === "user").map(m => m.content)).toEqual(["wait", "a", "c"]);
+      const waiting = await enqueue("wait");
+      expect(waiting.turn_id).toBeTruthy();
+      await enqueue("interrupt");
+      expect(session().queue?.map(m => m.content)).toEqual(["interrupt"]);
+      await rt.queueAction(sid, "sendNow", session().queue![0]!.id, waiting.turn_id);
+      expect((await waiting.completion)?.aborted).toBe(true);
+      await vi.waitFor(() => {
+        expect(session().messages.at(-1)?.content.trim()).toBe("boundinterrupt");
+        expect(rt.isBusy()).toBe(false);
+      }, { timeout: 6000 });
+      const msg = session().messages.at(-1)!;
+      expect(msg.duration_ms).toBeGreaterThan(0);
+      expect((await rt.execution(sid, msg.id)).at(-1)?.kind).toBe("completed");
+    } finally {
+      await rt.close();
+    }
   });
 
   it("clamps incompatible effort to per-model efforts, supports custom effort badges, and strips CLI effort flags when efforts is empty", async () => {

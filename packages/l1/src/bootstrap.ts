@@ -1,5 +1,6 @@
 import path from "node:path";
 import type {
+  SystemUpdateInfo,
   PermissionDecision,
   PermissionPromptPayload,
 } from "@crabui/shell-bridge";
@@ -17,7 +18,10 @@ export interface BootstrapL1Options {
   port?: number;
   explicitPort?: boolean;
   l2DistDir?: string;
-  onQuit?: () => void | Promise<void>;
+  onUpdate?: (info: SystemUpdateInfo, done: (info: SystemUpdateInfo) => void) => void;
+  currentVersion?: string;
+  onRestartForUpdate?: (version: string) => Promise<boolean>;
+  onQuit?: (restart?: boolean) => void | Promise<void>;
   onPermissionPromptOverride?: (
     payload: PermissionPromptPayload
   ) => PermissionDecision | void | Promise<PermissionDecision | void>;
@@ -114,6 +118,7 @@ export async function bootstrapL1(
     onSessionsChanged: (sessions) => {
       broadcastFn?.("sessions.changed", { sessions });
     },
+    onProgress: (evt) => broadcastFn?.("session.turnProgress", evt),
     onStreamChunk: (evt) => {
       broadcastFn?.("session.streamChunk", evt);
     },
@@ -164,9 +169,12 @@ export async function bootstrapL1(
     harnessRuntime,
     sshRuntime,
     l2DistDir: options.l2DistDir ? path.resolve(options.l2DistDir) : undefined,
-    onSystemQuit: async () => {
+    onUpdate: options.onUpdate,
+    currentVersion: options.currentVersion,
+    onRestartForUpdate: options.onRestartForUpdate,
+    onSystemQuit: async (restart) => {
       await closeAll();
-      await options.onQuit?.();
+      await options.onQuit?.(restart);
     },
   });
   serverRef = server;

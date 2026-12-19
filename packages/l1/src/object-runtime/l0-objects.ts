@@ -42,7 +42,7 @@ export async function atomicWriteUtf8(
   await fs.rename(tmpPath, targetPath);
 }
 
-function sanitizeSafeSegment(id: string, label: string): string {
+export function sanitizeSafeSegment(id: string, label: string): string {
   const trimmed = id.trim();
   if (
     !trimmed ||
@@ -336,7 +336,7 @@ export async function loadAllSessionsOnDisk(
     try {
       const rawMeta = await fs.readFile(metaPath, "utf8");
       const parsedMeta = SessionMetaRecordSchema.safeParse(JSON.parse(rawMeta));
-      if (!parsedMeta.success) continue;
+      if (!parsedMeta.success || parsedMeta.data.id !== dirent.name) continue;
       const messages = await loadAndRepairSessionMessagesOnDisk(
         messagesPath,
         serialQueue

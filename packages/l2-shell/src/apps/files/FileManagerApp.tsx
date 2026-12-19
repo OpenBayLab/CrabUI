@@ -9,7 +9,7 @@ import {
   FolderPlus,
   Trash,
 } from "@phosphor-icons/react";
-import type { FsEntryItem, WorkspaceSummary } from "@crabui/shell-bridge";
+import type { DirectoryListingResult, FsEntryItem, WorkspaceSummary } from "@crabui/shell-bridge";
 import {
   APP_CATALOG_META,
   ArtifactFrame,
@@ -49,6 +49,8 @@ import { useI18n, useShellStore } from "../../state/shellStore";
 import { FileManagerEntryViews } from "./FileManagerEntryViews";
 import { FileManagerToolbar } from "./FileManagerToolbar";
 import { FileManagerWorkspaceSidebar } from "./FileManagerWorkspaceSidebar";
+
+const emptyEntries: FsEntryItem[] = [];
 
 export function FileManagerApp({
   winId,
@@ -90,8 +92,7 @@ export function FileManagerApp({
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const [visibleEntries, setVisibleEntries] = useState<FsEntryItem[]>([]);
-  const [currentHostPath, setCurrentHostPath] = useState("");
+  const [listing, setListing] = useState<DirectoryListingResult | null>(null);
   const [selectedRelPaths, setSelectedRelPaths] = useState<string[]>([]);
   const [transfer, setTransfer] = useState<TransferTarget | null>(null);
   const setSelectedRelPath = (value: string | null) => setSelectedRelPaths(value ? [value] : []);
@@ -139,21 +140,23 @@ export function FileManagerApp({
       currentRelDir: rel,
     };
   }, [rawDirPath, workspaces]);
+  const currentListing = listing?.path === currentRelDir ? listing : null;
+  const visibleEntries = currentListing?.entries ?? emptyEntries;
+  const currentHostPath = currentListing?.hostPath ?? "";
 
   useEffect(() => {
     const seq = ++loadSeqRef.current;
     void listDirectory(currentRelDir)
       .then((res) => {
         if (seq !== loadSeqRef.current) return;
-        setVisibleEntries(res.entries);
-        setCurrentHostPath(res.hostPath);
+        setListing(res);
       })
       .catch(() => {
         if (seq !== loadSeqRef.current) return;
         if (subSegments.length > 0) {
           updateWindowDirPath(winId, `workspaces/${activeWorkspace.name}`);
         } else {
-          setVisibleEntries([]);
+          setListing(null);
         }
       });
   }, [
