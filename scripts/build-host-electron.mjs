@@ -74,6 +74,16 @@ async function renderWindowsIcon(Resvg, svgPath, output) {
   await fs.writeFile(output, Buffer.concat(parts));
 }
 
+export async function buildCore(outfile) {
+  await esbuild({
+    entryPoints: [path.join(HOST_ELECTRON_DIR, "src", "core-worker.ts")],
+    outfile, bundle: true, platform: "node", target: "node20", format: "cjs",
+    conditions: ["crabui-src"],
+    external: ["cpu-features", "bufferutil", "utf-8-validate"],
+    loader: { ".node": "empty" },
+  });
+}
+
 export async function buildHostElectron() {
   const hostPkgJsonPath = path.join(HOST_ELECTRON_DIR, "package.json");
   if (!(await pathExists(hostPkgJsonPath))) {
@@ -127,7 +137,7 @@ export async function buildHostElectron() {
     );
   }
 
-  // 将 host-electron 与 @crabui/l1 纯 JS 运行时内联打包为单文件 CJS，彻底避开 electron-builder 处理 pnpm 符号链接时的跨平台兼容陷阱
+  await buildCore(path.join(hostDistDir, "core.cjs"));
   await esbuild({
     entryPoints: [path.join(HOST_ELECTRON_DIR, "src", "main.ts")],
     outfile: path.join(appStageDir, "main.cjs"),
@@ -149,7 +159,7 @@ export async function buildHostElectron() {
   const stagedAppPkg = {
     name: "crabui",
     productName: "CrabUI",
-    version: rootPkg.version || "0.1.1",
+    version: rootPkg.version || "0.2.0",
     description: "CrabUI Desktop Shell and App Runtime for CLI Harnesses",
     author: "CrabUI Contributors <noreply@crabui.local>",
     homepage: "https://crabui.local",

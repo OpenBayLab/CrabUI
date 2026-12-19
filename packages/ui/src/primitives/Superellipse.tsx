@@ -51,25 +51,17 @@ export const Superellipse = forwardRef<HTMLDivElement, SuperellipseProps>(
       const el = localRef.current;
       if (!el) return;
 
-      const update = () => {
-        const rect = el.getBoundingClientRect();
-        const nw = el.offsetWidth || rect.width;
-        const nh = el.offsetHeight || rect.height;
-        setSize((prev) =>
-          Math.abs(prev.w - nw) < 0.4 && Math.abs(prev.h - nh) < 0.4
-            ? prev
-            : { w: nw, h: nh }
-        );
+      const update = (w: number, h: number) => {
+        setSize(prev => prev.w === w && prev.h === h ? prev : { w, h });
       };
-
-      update();
-      const ro = new ResizeObserver(update);
-      ro.observe(el);
-      window.addEventListener("resize", update);
-      return () => {
-        ro.disconnect();
-        window.removeEventListener("resize", update);
-      };
+      update(el.offsetWidth, el.offsetHeight);
+      const ro = new ResizeObserver(([entry]) => {
+        const box = entry?.borderBoxSize?.[0];
+        if (box) update(box.inlineSize, box.blockSize);
+        else update(el.offsetWidth, el.offsetHeight);
+      });
+      ro.observe(el, { box: "border-box" });
+      return () => ro.disconnect();
     }, [hasExactSize]);
 
     const effW = hasExactSize && exactSize ? exactSize.w : size.w;
@@ -93,6 +85,7 @@ export const Superellipse = forwardRef<HTMLDivElement, SuperellipseProps>(
           )
         : "";
 
+    const solid = Boolean(rimPathD) && !/(?:gradient|url)\(/i.test(fill);
     const customGradId = `se_grad_${uid}`;
     const strokeAttr = rimStops
       ? `url(#${customGradId})`
@@ -119,7 +112,7 @@ export const Superellipse = forwardRef<HTMLDivElement, SuperellipseProps>(
           style={{
             position: "absolute",
             inset: 0,
-            background: fill,
+            background: solid ? undefined : fill,
             clipPath: clipPathStr,
             pointerEvents: "none",
             zIndex: 0,
@@ -149,7 +142,7 @@ export const Superellipse = forwardRef<HTMLDivElement, SuperellipseProps>(
               position: "absolute",
               inset: 0,
               pointerEvents: "none",
-              zIndex: 2,
+              zIndex: solid ? 0 : 2,
               overflow: "hidden",
             }}
           >
@@ -165,7 +158,8 @@ export const Superellipse = forwardRef<HTMLDivElement, SuperellipseProps>(
 
             <path
               d={rimPathD}
-              fill="none"
+              fill={solid ? fill : "none"}
+              strokeLinejoin="round"
               stroke={strokeAttr}
               strokeWidth={rimWidth}
             />

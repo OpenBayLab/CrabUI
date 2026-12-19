@@ -1,5 +1,6 @@
 import { createReadStream, createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
+import l1Pkg from "../../package.json";
 import path from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -126,7 +127,8 @@ export async function parseValidAppPackageDir(
   }
 }
 
-export async function seedPreinstalledAppsOnFirstBootOnDisk(params: {
+export async function syncPreinstalledAppsOnDisk(params: {
+  isFirstBoot: boolean;
   dataRoot: string;
   assetsRoot: string;
 }): Promise<void> {
@@ -144,11 +146,26 @@ export async function seedPreinstalledAppsOnFirstBootOnDisk(params: {
     if (!parsed) continue;
 
     const destDir = path.join(appsRoot, entry.name);
-    if (await fileExists(destDir)) continue;
-
-    await fs.cp(srcDir, destDir, { recursive: true });
+    const marker = path.join(destDir, ".core-version");
+    const installed = await fs.lstat(destDir).catch(err => {
+      if (err.code !== "ENOENT") throw err;
+      return null;
+    });
+    if (installed) {
+      if (!installed.isDirectory() || !OFFICIAL_CRAB_APP_IDS.has(entry.name)) continue;
+      if (await fs.readFile(marker, "utf8").catch(() => "") === l1Pkg.version) continue;
+      for (const name of ["dist", "icons", "manifest.yaml"]) {
+        const target = path.join(destDir, name);
+        await fs.rm(target, { recursive: true, force: true });
+        await fs.cp(path.join(srcDir, name), target, { recursive: true });
+      }
+    } else {
+      if (!params.isFirstBoot) continue;
+      await fs.cp(srcDir, destDir, { recursive: true });
+    }
     await fs.mkdir(path.join(destDir, "data"), { recursive: true });
     await fs.mkdir(path.join(destDir, "console"), { recursive: true });
+    await atomicWriteUtf8(marker, l1Pkg.version);
   }
 }
 

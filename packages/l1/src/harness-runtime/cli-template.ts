@@ -682,26 +682,12 @@ export function formatPromptWithContext(params: {
   displayContent: string;
 } {
   const trimmed = params.content.trim();
-  const isEn = params.locale === "en-US";
   const attachedWindows = params.resolvedAttachedWindows ?? [];
   const hasAttachedWindows = attachedWindows.length > 0;
   const hasAttachments = params.resolvedAttachments.length > 0;
   const hasVibes = params.resolvedVibes.length > 0;
 
-  const defaultGuidance =
-    hasAttachments && hasVibes
-      ? isEn
-        ? "Please update the corresponding files based on the attached paths and Vibe annotations above, and deliver the updated artifacts."
-        : "请结合以上附带路径与批注修改对应文件并回传更新后的产物。"
-      : hasVibes
-        ? isEn
-          ? "Please update the corresponding content based on the Vibe annotations above, and deliver the updated artifacts."
-          : "请结合以上批注修改对应内容并回传更新后的产物。"
-        : isEn
-          ? "Please inspect the attached paths above and proceed."
-          : "请查看以上附带路径并继续处理。";
-
-  const displayContent = trimmed || defaultGuidance;
+  const displayContent = trimmed;
 
   if (!hasAttachedWindows && !hasAttachments && !hasVibes) {
     return {
@@ -763,7 +749,7 @@ export function formatPromptWithContext(params: {
     );
   }
 
-  blocks.push(displayContent);
+  if (displayContent) blocks.push(displayContent);
 
   return {
     finalPrompt: blocks.join("\n\n"),

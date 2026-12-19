@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowsClockwise,
-  Check,
   Code,
   Columns,
   Eye,
@@ -118,7 +117,6 @@ export function EditorApp() {
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [externalConflict, setExternalConflict] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [vibeMode, setVibeMode] = useState<boolean>(
     Boolean(initialCtx.vibe_mode)
@@ -145,9 +143,6 @@ export function EditorApp() {
   const savedContentRef = useRef<string>(savedContent);
   savedContentRef.current = savedContent;
   const closeGuardSentRef = useRef<boolean>(false);
-  const saveFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
   const loadSeqRef = useRef(0);
   const activeVibeSelectionRef = useRef(activeVibeSelection);
   activeVibeSelectionRef.current = activeVibeSelection;
@@ -175,9 +170,6 @@ export function EditorApp() {
       offEnv();
       offVibe();
       offClear();
-      if (saveFeedbackTimerRef.current !== null) {
-        clearTimeout(saveFeedbackTimerRef.current);
-      }
     };
   }, []);
 
@@ -386,6 +378,7 @@ export function EditorApp() {
   const handleSave = useCallback(
     async (forceOverwrite = false) => {
       if (!activePath || savingInFlightRef.current) return;
+      if (!forceOverwrite && draftContentRef.current === savedContentRef.current) return;
       savingInFlightRef.current = true;
       setSaving(true);
 
@@ -427,17 +420,8 @@ export function EditorApp() {
         await invoke("SetAppWindowState", {
           title: statAfter.name,
           target: { path: statAfter.path },
-          close_guard: false,
+          close_guard: draftContentRef.current !== contentToWrite,
         }).catch(() => undefined);
-
-        setJustSaved(true);
-        if (saveFeedbackTimerRef.current !== null) {
-          clearTimeout(saveFeedbackTimerRef.current);
-        }
-        saveFeedbackTimerRef.current = setTimeout(() => {
-          saveFeedbackTimerRef.current = null;
-          setJustSaved(false);
-        }, 1400);
       } catch (err) {
         if (!isPermissionDeniedError(err)) {
           setErrorMessage(err instanceof Error ? err.message : String(err));
@@ -649,26 +633,18 @@ export function EditorApp() {
                       <ToolbarDivider />
                     </>
                   )}
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={loading || saving}
-                    style={{ height: 26, flexShrink: 0 }}
-                    icon={
-                      justSaved ? (
-                        <Check size={12} weight="bold" aria-hidden="true" />
-                      ) : (
-                        <FloppyDisk
-                          size={12}
-                          weight="fill"
-                          aria-hidden="true"
-                        />
-                      )
-                    }
-                    onClick={() => void handleSave(false)}
-                  >
-                    {justSaved ? t("已保存", "Saved") : t("保存", "Save")}
-                  </Button>
+                  {isDirty && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={loading || saving}
+                      style={{ height: 26, flexShrink: 0 }}
+                      icon={<FloppyDisk size={12} weight="fill" aria-hidden="true" />}
+                      onClick={() => void handleSave(false)}
+                    >
+                      {t("保存", "Save")}
+                    </Button>
+                  )}
                 </>
               }
             />

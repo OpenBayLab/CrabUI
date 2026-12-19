@@ -69,6 +69,10 @@ export function TopBar() {
     openSettingsTo,
     openExternalUrl,
     updateInfo,
+    currentVersion,
+    requestRestart,
+    pushSystemToast,
+    checkUpdates,
     notifications,
     windowList,
     agentRightTabs,
@@ -107,8 +111,50 @@ export function TopBar() {
     (w) => w.isOpen && w.isHeadless && installedSet.has(w.appId)
   ).length;
 
+  const [checking, setChecking] = useState(false);
+  const updateToast = useRef("");
+  useEffect(() => {
+    if (updateInfo?.mode !== "ready" && updateInfo?.mode !== "failed") {
+      updateToast.current = "";
+      return;
+    }
+    const key = updateInfo.mode + updateInfo.latest_version;
+    if (updateToast.current === key) return;
+    updateToast.current = key;
+    if (updateInfo.mode === "ready") {
+      pushSystemToast(t("更新已就绪，重启以应用", "Update ready. Restart to apply"), updateInfo.latest_version,
+        { key: "release", tone: "success", action: "restart", durationMs: 6500 });
+    } else {
+      const detail = updateInfo.error === "storage" ? t("请检查磁盘空间和写入权限", "Check disk space and permissions")
+        : updateInfo.error === "validation" ? t("更新包校验失败", "Package validation failed")
+        : t("下载失败，请检查网络", "Download failed. Check your connection");
+      pushSystemToast(t("更新失败", "Update failed"), detail, { key: "release", tone: "error", durationMs: 6000 });
+    }
+  }, [updateInfo, t, pushSystemToast]);
+  const checkRelease = async () => {
+    if (checking) return;
+    setChecking(true);
+    const status = await checkUpdates().catch(() => "offline");
+    setChecking(false);
+    if (status === "available" && updateInfo?.mode === "ready") {
+      pushSystemToast(t("更新已就绪，重启以应用", "Update ready. Restart to apply"), updateInfo.latest_version,
+        { key: "release", tone: "success", action: "restart" });
+      return;
+    }
+    pushSystemToast(status === "current" ? t("已是最新版本", "Up to date")
+      : status === "available" ? t("发现新版本", "Update available")
+      : status === "limited" ? t("检查过于频繁，请稍后再试", "Rate limited. Try again later.")
+      : t("暂时无法检查更新", "Unable to check for updates"), undefined,
+      { key: "release", tone: status === "offline" || status === "limited" ? "warning" : "info" });
+  };
+  const badge = updateInfo?.mode === "ready" ? t("重启以更新", "Restart to update")
+    : updateInfo?.mode === "downloading" ? t("正在下载", "Downloading")
+    : updateInfo?.mode === "failed" ? t("更新失败", "Update failed")
+    : t("有新版本", "Update");
+  const versionSuffix = currentVersion ? (isEn ? " (" : "(") + currentVersion + ")" : "";
   const crabMenuOptions: DropdownOption[] = [
     { id: "about", label: t("关于 CrabUI", "About CrabUI") },
+    { id: "updates", label: (checking ? t("正在检查…", "Checking…") : t("检查更新", "Check for Updates")) + versionSuffix },
     {
       id: "settings",
       label: t("设置...", "Settings..."),
@@ -235,7 +281,7 @@ export function TopBar() {
         <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <Dropdown
             align="left"
-            width={184}
+            width={Math.min(340, Math.max(isEn ? 240 : 184, (isEn ? 164 : 108) + versionSuffix.length * 8))}
             menuRole="menu"
             ariaLabel="CrabUI"
             options={crabMenuOptions}
@@ -243,6 +289,7 @@ export function TopBar() {
               if (id === "about") {
                 openExternalUrl("https://github.com/OpenBayLab/CrabUI");
               }
+              if (id === "updates") void checkRelease();
               if (id === "settings") openSettingsTo("appearance");
             }}
             renderTrigger={({ open, toggle }) => (
@@ -279,11 +326,12 @@ export function TopBar() {
             <button
               type="button"
               data-topbar-update-badge={updateInfo.latest_version}
-              aria-label={t(
-                `有新版本 ${updateInfo.latest_version}`,
-                `Update ${updateInfo.latest_version}`
-              )}
-              onClick={() => openExternalUrl(updateInfo.release_url)}
+              aria-label={`${badge} ${updateInfo.latest_version}`}
+              onClick={() => {
+                if (updateInfo.mode === "ready") requestRestart();
+                else if (updateInfo.mode === "failed") void checkRelease();
+                else if (updateInfo.mode !== "downloading") openExternalUrl(updateInfo.release_url);
+              }}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -309,10 +357,7 @@ export function TopBar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {t(
-                  `有新版本 ${updateInfo.latest_version}`,
-                  `Update ${updateInfo.latest_version}`
-                )}
+                {`${badge} ${updateInfo.latest_version}`}
               </Superellipse>
             </button>
           )}

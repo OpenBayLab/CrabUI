@@ -4,7 +4,6 @@ import {
   FsEntryIcon,
   SurfaceBox,
   THEME_MAP,
-  TOPBAR_HEIGHT,
   ThemeContext,
   solidRim,
   useTheme,
@@ -18,6 +17,7 @@ import {
   BootScreen,
   DataRootMigrationOverlay,
   ExitConfirmModal,
+  RestartConfirmModal,
   PowerOffScreen,
 } from "./shell/BootScreen";
 import { DesktopCanvas } from "./shell/DesktopCanvas";
@@ -84,39 +84,6 @@ function FsDragOverlay() {
           {activeFsDrag.name}
           {activeFsDrag.count > 1 ? ` (+${activeFsDrag.count - 1})` : ""}
         </span>
-      </SurfaceBox>
-    </div>
-  );
-}
-
-function StatusNoticeToast() {
-  const theme = useTheme();
-  const { statusNotice } = useShellStore();
-  if (!statusNotice) return null;
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      style={{
-        position: "fixed",
-        top: TOPBAR_HEIGHT + 12,
-        right: 16,
-        zIndex: 9600,
-        pointerEvents: "none",
-      }}
-    >
-      <SurfaceBox
-        token={theme.popoverSurface}
-        radius={12}
-        innerStyle={{
-          padding: "9px 14px",
-          fontSize: 12.5,
-          fontWeight: 680,
-          color: theme.textPrimary,
-        }}
-      >
-        {statusNotice.text}
       </SurfaceBox>
     </div>
   );
@@ -207,13 +174,13 @@ function DesktopRoot() {
           <VibeCommentWindow />
           <OnboardingGuide />
           <WasdSnapOverlay />
-          <StatusNoticeToast />
           <SystemToastHost />
           <WindowCloseGuardModal />
           <InstanceCloseConfirmModal />
           <AppPermissionPromptModal />
           <UninstallConfirmModal />
           <ExitConfirmModal />
+          <RestartConfirmModal />
           <DataRootMigrationOverlay />
           <FsDragOverlay />
           <Taskbar />

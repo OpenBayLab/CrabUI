@@ -223,8 +223,8 @@ export function VibeCommentWindow() {
               }
             }}
             placeholder={t(
-              "输入针对当前选区的修改意见，按 Enter 发送...",
-              "Add review feedback for this selection, press Enter to send..."
+              "输入问题或意见，按 Enter 添加批注...",
+              "Ask a question or leave feedback. Press Enter to attach..."
             )}
             style={{
               width: "100%",

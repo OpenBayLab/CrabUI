@@ -8,7 +8,7 @@
 
 # CrabUI
 
-**A human-agent symbiotic working environment for multimodal artifacts across every CLI Harness.**
+**A workspace for Human-AI Co-inhabitation with multimodal artifacts, compatible with any local CLI Harness.**
 
 *Artifact-Centric Split Review · Direct-Manipulation Vibe Mode · Pluggable CLI Harnesses · Sandbox Isolation · Desktop & Web Dual Delivery*
 
@@ -52,7 +52,7 @@ Every human-agent workflow follows a fundamental three-stage loop: **Issue Requi
 - **Desktop Client (e.g., Codex)**: Typically locked to a single backend and lacking a general-purpose multimodal micro-app sandbox.
 - **Mobile App (e.g., Muse)**: Constrained by screen space and system permissions for complex artifact iteration.
 
-**CrabUI** is an open-source, local-first **human-agent symbiotic working environment** for multimodal artifacts. It shifts interaction from chat-centric transcripts to artifact-centric direct manipulation while decoupling the frontend from interchangeable local CLI Harnesses.
+**CrabUI** is an open-source, local-first workspace for **Human-AI Co-inhabitation** with multimodal artifacts. It shifts interaction from chat-centric transcripts to artifact-centric direct manipulation while decoupling the frontend from interchangeable local CLI Harnesses.
 
 | Dimension | TUI | Web UI | Desktop Client | Mobile App | **CrabUI** |
 | :--- | :---: | :---: | :---: | :---: | :---: |

@@ -31,7 +31,7 @@ export function buildSuperellipsePath(
   if (w <= 0 || h <= 0) return "";
 
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
-  const qKey = `${Math.round(w * 2)}_${Math.round(h * 2)}_${Math.round(r * 2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
+  const qKey = `${w.toFixed(2)}_${h.toFixed(2)}_${r.toFixed(2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
   const cached = PATH_CACHE.get(qKey);
   if (cached) return cached;
 
@@ -108,7 +108,7 @@ export function buildBottomSuperellipsePath(
   if (w <= 0 || h <= 0) return "";
 
   const r = Math.max(0, Math.min(radius, w / 2, h));
-  const qKey = `bot_${Math.round(w * 2)}_${Math.round(h * 2)}_${Math.round(r * 2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
+  const qKey = `bot_${w.toFixed(2)}_${h.toFixed(2)}_${r.toFixed(2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
   const cached = PATH_CACHE.get(qKey);
   if (cached) return cached;
 
@@ -168,7 +168,7 @@ export function buildBottomSuperellipseRimPath(
   if (w <= 0 || bottomY <= 0) return "";
 
   const r = Math.max(0, Math.min(radius, w / 2, bottomY));
-  const qKey = `botrim_${Math.round(w * 2)}_${Math.round(bottomY * 2)}_${Math.round(r * 2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
+  const qKey = `botrim_${w.toFixed(2)}_${bottomY.toFixed(2)}_${r.toFixed(2)}_${exponent.toFixed(2)}_${inset.toFixed(2)}`;
   const cached = PATH_CACHE.get(qKey);
   if (cached) return cached;
 

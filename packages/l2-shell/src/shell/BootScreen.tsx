@@ -1,6 +1,7 @@
 import { joinHostPath } from "../hostPath";
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowClockwise,
   ArrowRight,
   CircleNotch,
   HardDrives,
@@ -153,6 +154,39 @@ export function BootScreen() {
         </div>
       </div>
     </div>
+  );
+}
+
+export function RestartConfirmModal() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const { updateInfo, restartOpen, restarting, cancelRestart, confirmRestart, windowList,
+    sessions, transferring, dataRootMigration } = useShellStore();
+  if (!restartOpen) return null;
+  const reasons = [
+    updateInfo?.mode !== "ready" && t("请等待更新就绪。", "Wait for the update to be ready."),
+    windowList.some(w => w.isOpen && w.closeGuard) && t("请先保存未保存的更改。", "Save your changes first."),
+    sessions.some(s => s.running) && t("请等待 Agent 完成或手动停止任务。", "Wait for the Agent or stop the task."),
+    (transferring || dataRootMigration) && t("请等待文件传输或迁移完成。", "Wait for transfers or migration to finish."),
+  ].filter(Boolean);
+  const blocked = restarting || reasons.length > 0;
+  return (
+    <ModalDialog role="alertdialog" title={t("重启以更新", "Restart to update")}
+      closeLabel={t("关闭", "Close")} width={392} zIndex={9660} onClose={cancelRestart}
+      onEnterConfirm={blocked ? undefined : confirmRestart}
+      footer={<>
+        <Button variant="secondary" size="md" disabled={restarting} onClick={cancelRestart}>{t("稍后", "Later")}</Button>
+        <Button variant="primary" size="md" disabled={blocked} onClick={confirmRestart}
+          icon={<ArrowClockwise size={14} weight="bold" />}>
+          {restarting ? t("正在重启…", "Restarting…") : t("立即重启", "Restart now")}
+        </Button>
+      </>}>
+      <div style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 1.6 }}>
+        {t("重启 CrabUI 以应用版本", "Restart CrabUI to apply version")} {updateInfo?.latest_version}
+        {sessions.some(s => s.queue?.length) && <div>{t("待发消息会保留，重启后需手动继续。", "Queued messages will be saved and paused.")}</div>}
+        {reasons.map(reason => <div key={String(reason)} style={{ color: theme.dangerText }}>{reason}</div>)}
+      </div>
+    </ModalDialog>
   );
 }
 

@@ -1,3 +1,4 @@
+import { PendingMessages } from "./TurnActivity";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -61,6 +62,8 @@ export function AgentChatApp({
     resolveWorkspacePhysicalPath,
     sessions,
     activeSessionId,
+    draftInput,
+    setDraftInput,
     draftWorkspaceId,
     setDraftWorkspaceId,
     draftHarnessId,
@@ -87,7 +90,6 @@ export function AgentChatApp({
     y: number;
     items: ContextMenuItem[];
   } | null>(null);
-  const [draftInput, setDraftInput] = useState("");
   const [workspaceModalMode, setWorkspaceModalMode] =
     useState<WorkspaceModalMode>(null);
 
@@ -104,6 +106,7 @@ export function AgentChatApp({
 
   const heroInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingSelection = useRef<[number, number] | null>(null);
 
   const hasRightPane = agentRightTabs.length > 0;
   const [collapsingPaneW, setCollapsingPaneW] = useState(0);
@@ -505,6 +508,7 @@ export function AgentChatApp({
                       setDraftInput={setDraftInput}
                       heroInputRef={heroInputRef}
                       chatInputRef={chatInputRef}
+                      pendingSelection={pendingSelection}
                     />
                   </>
                 ) : (
@@ -760,6 +764,7 @@ export function AgentChatApp({
                 }
               />
 
+              <PendingMessages session={activeSession} />
               {!activeSession.external_session_id.trim() && !activeSession.running ? (
                 <div role="status" style={{ padding: "14px 22px", color: theme.textSecondary }}>
                   {t("缺少原生会话 ID，历史记录仅供查看。请核对 Harness 配置后新建会话。", "Missing native session ID. This history is read-only. Check the Harness settings and start a new session.")}
@@ -773,6 +778,7 @@ export function AgentChatApp({
                   setDraftInput={setDraftInput}
                   heroInputRef={heroInputRef}
                   chatInputRef={chatInputRef}
+                  pendingSelection={pendingSelection}
                 />
               ) : (
                 <div style={{ padding: "8px 22px 18px", flexShrink: 0 }}>

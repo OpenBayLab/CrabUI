@@ -16,6 +16,8 @@ import {
   type PreferenceLocale,
   type ReasoningEffortLevel,
   type RunningWindowInfo,
+  type QueueAction,
+  type SystemUpdateInfo,
   type VibeCommentItem,
 } from "@crabui/shell-bridge";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -33,7 +35,7 @@ import {
 } from "../object-runtime/index";
 import type { SshRuntime } from "../ssh-runtime/index";
 import type { ToolRuntime } from "../tool-runtime/index";
-import { createReleaseUpdateChecker } from "./update-checker";
+import { compareSemver, createReleaseUpdateChecker } from "./update-checker";
 
 const MIME_MAP: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -86,7 +88,10 @@ export interface StartL1ServerOptions {
   harnessRuntime: HarnessRuntime;
   sshRuntime?: SshRuntime;
   l2DistDir?: string;
-  onSystemQuit?: () => void | Promise<void>;
+  onUpdate?: (info: SystemUpdateInfo, done: (info: SystemUpdateInfo) => void) => void;
+  currentVersion?: string;
+  onRestartForUpdate?: (version: string) => Promise<boolean>;
+  onSystemQuit?: (restart?: boolean) => void | Promise<void>;
 }
 
 export interface L1ServerHandle {
@@ -137,15 +142,36 @@ export async function startL1Server(
   const hub = new ShellBridgeServerHub();
   const transfers = new Map<string, { abort: AbortController; owner: object }>();
   const requireIdleTransfers = () => {
-    if (transfers.size) throw new Error("File transfer in progress");
+    if (quitting || transfers.size) throw new Error("File transfer in progress");
   };
-  const updateChecker = createReleaseUpdateChecker({
-    objectRuntime,
-    onUpdateInfoChanged: (updateInfo) => {
-      hub.broadcast("system.updateAvailable", { update_info: updateInfo });
-    },
-  });
+  let updateInfo: SystemUpdateInfo | null = null;
+  const publishUpdate = (info: SystemUpdateInfo | null) => {
+    updateInfo = info;
+    hub.broadcast("system.updateAvailable", { update_info: info });
+  };
+  const prepareUpdate = (info: SystemUpdateInfo | null) => {
+    if ((updateInfo?.mode === "ready" || updateInfo?.mode === "downloading") &&
+        (!info || compareSemver(info.latest_version, updateInfo.latest_version) <= 0)) return;
+    if (!info || !options.onUpdate) return publishUpdate(info);
+    if (info.latest_version === updateInfo?.latest_version && updateInfo.mode !== "failed") return;
+    publishUpdate({ ...info, mode: "downloading" });
+    options.onUpdate(info, result => {
+      if (updateInfo?.mode !== "downloading") return;
+      // After a failed upgrade the Host may still have a newer Core staged than the release feed reports.
+      if (result.latest_version === updateInfo.latest_version ||
+          (result.mode === "ready" && compareSemver(result.latest_version, updateInfo.latest_version) > 0)) {
+        publishUpdate(result);
+      }
+    });
+  };
+  const updateChecker = createReleaseUpdateChecker({ objectRuntime, currentVersion: options.currentVersion, onUpdateInfoChanged: prepareUpdate });
   await updateChecker.init();
+  prepareUpdate(updateChecker.getUpdateInfo());
+  hub.register("system.checkUpdates", async () => {
+    const status = await updateChecker.checkManual();
+    if (status === "available" && updateInfo?.mode === "failed") prepareUpdate(updateChecker.getUpdateInfo());
+    return { status, update_info: updateInfo };
+  });
 
   let actualPort = 0;
   let quitting = false;
@@ -208,7 +234,8 @@ export async function startL1Server(
       dataRoot: objectRuntime.dataRoot,
       defaultDataRoot: objectRuntime.defaultDataRoot,
       storageOverview,
-      updateInfo: updateChecker.getUpdateInfo(),
+      updateInfo,
+      currentVersion: updateChecker.currentVersion,
       preference: objectRuntime.getPreference(),
       workspaces: objectRuntime.getWorkspaces(),
       installedApps: appRuntime.listInstalledAppIds(),
@@ -366,7 +393,7 @@ export async function startL1Server(
 
   hub.register("hostFs.transfer", async (params, peer) => {
     const request = params as HostTransfer;
-    if (!request?.id || transfers.has(request.id) || objectRuntime.isMigrating()) {
+    if (quitting || !request?.id || transfers.has(request.id) || objectRuntime.isMigrating()) {
       throw new Error("Invalid transfer or data migration in progress");
     }
     const abort = new AbortController();
@@ -665,7 +692,9 @@ export async function startL1Server(
   });
 
   hub.register("session.sendMessage", async (params) => {
+    if (quitting) throw new Error("System is shutting down");
     const p = (params ?? {}) as {
+      request_id?: string;
       session_id?: string;
       workspace_id?: string;
       harness_id?: string;
@@ -676,7 +705,8 @@ export async function startL1Server(
       path_attachments?: ChatPathAttachment[];
       vibe_comments?: VibeCommentItem[];
     };
-    const res = await harnessRuntime.sendMessage({
+    const res = await harnessRuntime.submitMessage({
+      request_id: p.request_id,
       session_id: p.session_id ? String(p.session_id) : undefined,
       workspace_id: String(p.workspace_id ?? ""),
       harness_id: String(p.harness_id ?? ""),
@@ -698,10 +728,22 @@ export async function startL1Server(
     };
   });
 
+  hub.register("session.queueAction", async (params) => {
+    if (quitting) throw new Error("System is shutting down");
+    const p = params as { session_id: string; action: QueueAction; id?: string; turn_id?: string | null };
+    await harnessRuntime.queueAction(String(p.session_id), p.action, String(p.id ?? ""), p.turn_id);
+    return { ok: true };
+  });
+
+  hub.register("session.execution", async (params) => {
+    const p = params as { session_id: string; message_id: string };
+    return harnessRuntime.execution(String(p.session_id), String(p.message_id));
+  });
+
   hub.register("session.abort", async (params) => {
-    const p = (params ?? {}) as { session_id?: string };
+    const p = (params ?? {}) as { session_id?: string; turn_id?: string };
     const aborted = await harnessRuntime.abortSession(
-      String(p.session_id ?? "")
+      String(p.session_id ?? ""), p.turn_id
     );
     return { aborted, sessions: harnessRuntime.listSessions() };
   });
@@ -813,6 +855,28 @@ export async function startL1Server(
     const appId = p.app_id ? String(p.app_id) : undefined;
     const recentRecords = await objectRuntime.listRecentRecords(appId);
     return { recentRecords };
+  });
+
+  hub.register("system.restartForUpdate", async (params, peer) => {
+    const version = (params as { version?: string })?.version;
+    const ready = updateInfo;
+    if (!ready?.can_restart || ready.mode !== "ready" || !options.onRestartForUpdate ||
+        !version || version !== ready.latest_version || quitting) return { restarting: false };
+    const busy = () => transfers.size > 0 || objectRuntime.isMigrating() || harnessRuntime.isBusy();
+    if (busy()) return { restarting: false };
+    quitting = true;
+    let accepted = false;
+    try {
+      const windows = await peer.call<{ windows: RunningWindowInfo[] }>("window.list", {});
+      if (!windows?.windows || windows.windows.some(w => w.close_guard) || busy() || ready !== updateInfo) {
+        return { restarting: false };
+      }
+      accepted = await options.onRestartForUpdate(version);
+      if (accepted) setTimeout(() => void onSystemQuit?.(true), 50);
+      return { restarting: accepted };
+    } finally {
+      if (!accepted) quitting = false;
+    }
   });
 
   hub.register("system.quit", () => {

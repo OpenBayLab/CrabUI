@@ -22,6 +22,10 @@ export class KeyedSerialQueue {
     return current;
   }
 
+  get busy() {
+    return this.tails.size > 0;
+  }
+
   async flushAll(): Promise<void> {
     while (this.tails.size > 0) {
       const pending = Array.from(this.tails.values());

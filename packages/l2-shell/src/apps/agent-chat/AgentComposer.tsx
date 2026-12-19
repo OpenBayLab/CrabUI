@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowUpRight,
   Brain,
@@ -40,6 +40,7 @@ export function AgentComposer({
   setDraftInput,
   heroInputRef,
   chatInputRef,
+  pendingSelection,
 }: {
   variant: "hero" | "session";
   currentHarness: HarnessConfigItem;
@@ -48,6 +49,7 @@ export function AgentComposer({
   setDraftInput: React.Dispatch<React.SetStateAction<string>>;
   heroInputRef: React.RefObject<HTMLTextAreaElement>;
   chatInputRef: React.RefObject<HTMLInputElement>;
+  pendingSelection: React.MutableRefObject<[number, number] | null>;
 }) {
   const theme = useTheme();
   const { locale, t } = useI18n();
@@ -99,7 +101,6 @@ export function AgentComposer({
 
   const isSessionRunning = Boolean(activeSession?.running);
   const canSend =
-    !isSessionRunning &&
     (draftInput.trim().length > 0 || vibeComments.length > 0);
 
   const sendButtonFill = canSend
@@ -117,6 +118,22 @@ export function AgentComposer({
     : theme.isDarkText
       ? "#9AA2B3"
       : "#687183";
+
+  useLayoutEffect(() => {
+    const hero = heroInputRef.current;
+    if (variant === "hero" && hero) {
+      return () => {
+        pendingSelection.current = document.activeElement === hero ? [hero.selectionStart, hero.selectionEnd] : null;
+      };
+    }
+    const input = chatInputRef.current;
+    const selection = pendingSelection.current;
+    pendingSelection.current = null;
+    if (input && selection) {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(...selection);
+    }
+  }, [variant, heroInputRef, chatInputRef, pendingSelection]);
 
   const focusActiveComposer = () => {
     requestAnimationFrame(() => {
@@ -165,17 +182,10 @@ export function AgentComposer({
         { duration: 380 }
       );
     }
-    const payload = draftInput;
-    setDraftInput("");
-    void sendUserMessage(payload).catch(() => {
-      setDraftInput(current => current || payload);
-      pushStatusNotice(t("无法启动会话，请检查 Harness 的原生会话配置。", "Cannot start this turn. Check the Harness session settings."));
+    void sendUserMessage(draftInput).catch(error => {
+      pushStatusNotice(error instanceof Error && error.message ? error.message : t("无法启动会话，请检查 Harness 的原生会话配置。", "Cannot start this turn. Check the Harness session settings."));
     });
-    if (variant === "hero") {
-      requestAnimationFrame(() => {
-        chatInputRef.current?.focus();
-      });
-    }
+    if (variant === "hero") heroInputRef.current?.focus({ preventScroll: true });
   };
 
   const modelOptions: DropdownOption[] = [
@@ -473,9 +483,8 @@ export function AgentComposer({
   const inputAriaLabel = t("会话消息输入框", "Prompt Input");
 
   const renderActionBtn = (size: number) => {
-    if (isSessionRunning && activeSession) {
-      const stopLabel = t("停止生成", "Stop Execution");
-      return (
+    const stopLabel = t("停止生成", "Stop Execution");
+    const stop = isSessionRunning && activeSession && (
         <CircleButton
           data-agent-stop-btn="true"
           size={size}
@@ -491,15 +500,12 @@ export function AgentComposer({
         >
           <Stop size={14.5} weight="fill" aria-hidden="true" />
         </CircleButton>
-      );
-    }
-
-    const sendLabel =
-      variant === "hero"
-        ? t("发送消息", "Send Message")
-        : t("发送消息", "Send Message");
+    );
+    const sendLabel = t("发送消息", "Send Message");
 
     return (
+      <>
+      {stop}
       <CircleButton
         data-agent-send-btn="true"
         size={size}
@@ -519,6 +525,7 @@ export function AgentComposer({
       >
         <PaperPlaneRight size={15.5} weight="fill" aria-hidden="true" />
       </CircleButton>
+      </>
     );
   };
 
@@ -555,9 +562,9 @@ export function AgentComposer({
             value={draftInput}
             onChange={(e) => setDraftInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
-                handleSend();
+                if (!e.repeat) handleSend();
               }
             }}
             placeholder={t(
@@ -634,9 +641,9 @@ export function AgentComposer({
               value={draftInput}
               onChange={(e) => setDraftInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                   e.preventDefault();
-                  handleSend();
+                  if (!e.repeat) handleSend();
                 }
               }}
               placeholder={t(

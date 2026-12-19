@@ -1,6 +1,9 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { publicDiagnostic } from "./diagnostics";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import type {
+  ExecutionEvent,
+  QueueAction,
   AttachedWindowContext,
   ChatPathAttachment,
   ChatSessionRecord,
@@ -18,6 +21,12 @@ import type {
 } from "@crabui/shell-bridge";
 import {
   PathOutOfBoundsError,
+  KeyedSerialQueue,
+  readExecution,
+  recordExecution,
+  restoreQueue,
+  saveQueue,
+  snapshot,
   type ObjectRuntime,
 } from "../object-runtime/index";
 import {
@@ -95,6 +104,7 @@ export interface HarnessInvokeHttpResult {
 export interface HarnessRuntimeCallbacks {
   onHarnessesChanged?: (harnesses: HarnessesConfig) => void;
   onSessionsChanged?: (sessions: ChatSessionRecord[]) => void;
+  onProgress?: (event: { session_id: string; message_id: string; turn_id: string; progress: ExecutionEvent }) => void;
   onStreamChunk?: (event: {
     session_id: string;
     turn_id: string;
@@ -127,6 +137,7 @@ export interface HarnessRuntimeOptions extends HarnessRuntimeCallbacks {
 }
 
 export interface SendSessionMessageParams {
+  request_id?: string;
   session_id?: string;
   workspace_id: string;
   harness_id: string;
@@ -173,6 +184,7 @@ export interface HarnessRuntime {
     diagnostic?: string;
   }>;
 
+  isBusy(): boolean;
   listSessions(): ChatSessionRecord[];
   activateSession(sessionId: string): Promise<ChatSessionRecord | null>;
   selectSessionModel(
@@ -193,7 +205,10 @@ export interface HarnessRuntime {
   sendMessage(
     params: SendSessionMessageParams
   ): Promise<SendSessionMessageResult>;
-  abortSession(sessionId: string): Promise<boolean>;
+  submitMessage(params: SendSessionMessageParams): Promise<Partial<SendSessionMessageResult> & { session: ChatSessionRecord }>;
+  queueAction(sessionId: string, action: QueueAction, id: string, expectedTurn?: string | null): Promise<void>;
+  execution(sessionId: string, messageId: string): Promise<ExecutionEvent[]>;
+  abortSession(sessionId: string, expectedTurn?: string): Promise<boolean>;
   abortAllRunningTurns(): Promise<void>;
   reloadSessionsFromDisk(): Promise<void>;
   handleHarnessInvoke(params: {
@@ -258,7 +273,15 @@ function sendSignalToProcessTree(
   child: ChildProcess,
   signal: NodeJS.Signals
 ): void {
-  if (child.pid && process.platform !== "win32") {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (child.pid && process.platform === "win32") {
+    const taskkill = (process.env.SystemRoot || "C:\\Windows") + "\\System32\\taskkill.exe";
+    execFile(taskkill, ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, timeout: 3000 }, err => {
+      if (err && child.exitCode === null && child.signalCode === null) child.kill(signal);
+    });
+    return;
+  }
+  if (child.pid) {
     try {
       process.kill(-child.pid, signal);
       return;
@@ -455,7 +478,7 @@ export function createHarnessRuntime(
     turn: RunningTurnState,
     invokeStopCli: boolean
   ): Promise<void> {
-    if (turn.settled) return;
+    if (turn.settled) { await turn.donePromise; return; }
     turn.aborted = true;
     revokeTurnToken(turn.token);
 
@@ -467,7 +490,7 @@ export function createHarnessRuntime(
         const cwd = sess
           ? await resolveWorkspaceHostRoot(sess.workspace_id)
           : undefined;
-        void runShortCliCommand({
+        await runShortCliCommand({
           template: stopTpl,
           vars: { session: sess.external_session_id },
           cwd,
@@ -476,6 +499,7 @@ export function createHarnessRuntime(
       }
     }
 
+    if (turn.settled) { await turn.donePromise; return; }
     sendSignalToProcessTree(turn.child, "SIGTERM");
     if (turn.killTimer === null) {
       turn.killTimer = setTimeout(() => {
@@ -500,7 +524,7 @@ export function createHarnessRuntime(
   function guardTurnStart(startTurn: HarnessRuntime["sendMessage"]): HarnessRuntime["sendMessage"] {
     return async (params) => {
       const id = params.session_id;
-      if (!id) return startTurn(params);
+      if (!id) return serial.run("new:" + params.workspace_id, () => startTurn(params));
       if (starting.has(id)) {
         const err = new Error("Session is already starting a turn");
         err.name = "TurnAlreadyRunning";
@@ -515,9 +539,69 @@ export function createHarnessRuntime(
     };
   }
 
-  return {
+  const serial = new KeyedSerialQueue();
+  const accepting = new Map<string, ReturnType<HarnessRuntime["submitMessage"]>>();
+  const receipts = new Map<string, string>();
+
+  async function restoreSession(sess: ChatSessionRecord) {
+    await restoreQueue(objectRuntime.dataRoot, sess);
+    for (const msg of sess.messages) if (msg.request_id) receipts.set(msg.request_id, sess.id);
+    for (const item of sess.queue ?? []) receipts.set(item.id, sess.id);
+    const last = sess.messages.at(-1);
+    if (last?.role === "user" && last.turn_id && !runningTurns.has(sess.id)) {
+      const message: SessionMessageRecord = {
+        id: "msg-a-" + crypto.randomUUID(), turn_id: last.turn_id, timestamp: new Date().toISOString(),
+        role: "agent", content: "", failure_code: "incomplete",
+        failure: objectRuntime.getPreference().locale === "en-US"
+          ? "Execution was interrupted. Check the native session before resending."
+          : "执行意外中断，请核对原生会话后再决定是否重发。",
+      };
+      await objectRuntime.appendSessionMessage(sess.id, message);
+      sess.messages.push(message);
+    }
+  }
+
+  async function accept(params: SendSessionMessageParams) {
+    const sid = params.session_id;
+    if (!sid) return runtime.sendMessage(params);
+    return serial.run(sid, async () => {
+      const sess = sessionsMap.get(sid);
+      if (!sess || (!runningTurns.has(sid) && !sess.queue?.length)) return runtime.sendMessage(params);
+      const active = runningTurns.get(sid);
+      await saveQueue(objectRuntime.dataRoot, sess, [...(sess.queue ?? []), snapshot(params)]);
+      if (active && !runningTurns.has(sid)) {
+        const last = sess.messages.at(-1);
+        if (last?.failure || last?.aborted) sess.queue_paused = true;
+      }
+      emitSessionsChanged();
+      return { session: { ...cloneSession(sess), running: runningTurns.has(sid) } };
+    });
+  }
+
+  async function dispatch(sess: ChatSessionRecord, id?: string) {
+    const items = sess.queue ?? [];
+    const item = id ? items.find(entry => entry.id === id) : items[0];
+    if (!item || closed || objectRuntime.isMigrating() || runningTurns.has(sess.id) || sessionsMap.get(sess.id) !== sess) return;
+    // Keep the durable queue entry until the user message with this request ID is on disk.
+    const remaining = items.filter(entry => entry !== item);
+    sess.queue = remaining;
+    try {
+      await runtime.sendMessage({ ...item, request_id: item.id, session_id: sess.id,
+        workspace_id: sess.workspace_id, harness_id: sess.harness_id });
+      await saveQueue(objectRuntime.dataRoot, sess, remaining);
+    } catch (error) {
+      if (!sess.messages.some(m => m.request_id === item.id)) sess.queue = items;
+      sess.queue_paused = true;
+      emitSessionsChanged();
+      throw error;
+    }
+  }
+
+  const runtime: HarnessRuntime = {
+    isBusy: () => serial.busy || starting.size > 0 || runningTurns.size > 0,
     async init(): Promise<void> {
       const diskSessions = await objectRuntime.loadAllSessions();
+      receipts.clear();
       sessionsMap.clear();
       for (const entry of diskSessions) {
         sessionsMap.set(entry.meta.id, {
@@ -525,6 +609,7 @@ export function createHarnessRuntime(
           messages: entry.messages,
           running: false,
         });
+        await restoreSession(sessionsMap.get(entry.meta.id)!);
       }
 
       unsubscribeHarnesses = objectRuntime.onHarnessesChanged((cfg) => {
@@ -619,8 +704,7 @@ export function createHarnessRuntime(
           models: target.models,
           refreshed: false,
           diagnostic:
-            execRes.errorMessage ||
-            stripAnsiSequences(execRes.stderr).trim() ||
+            publicDiagnostic(execRes.stderr || execRes.errorMessage || execRes.stdout).trim() ||
             `listModels exited with code ${String(execRes.code)}`,
         };
       }
@@ -677,7 +761,7 @@ export function createHarnessRuntime(
 
       const harness = findHarnessById(sess.harness_id);
       const resumeTpl = harness?.cli_mappings.resumeSession.trim() ?? "";
-      if (resumeTpl && sess.external_session_id) {
+      if (resumeTpl && sess.external_session_id && !runningTurns.has(sessionId) && !starting.has(sessionId)) {
         const cwd = await resolveWorkspaceHostRoot(sess.workspace_id);
         if (cwd) {
           void runShortCliCommand({
@@ -772,12 +856,7 @@ export function createHarnessRuntime(
         updated_at: new Date().toISOString(),
       };
       await objectRuntime.saveSessionMeta(updatedMeta);
-      const nextSess: ChatSessionRecord = {
-        ...updatedMeta,
-        messages: sess.messages,
-        running: runningTurns.has(sess.id),
-      };
-      sessionsMap.set(sessionId, nextSess);
+      const nextSess = Object.assign(sess, updatedMeta, { running: runningTurns.has(sess.id) });
 
       const harness = findHarnessById(sess.harness_id);
       const renameTpl = harness?.cli_mappings.renameSession.trim() ?? "";
@@ -798,7 +877,7 @@ export function createHarnessRuntime(
       return cloneSession(nextSess);
     },
 
-    async deleteSession(sessionId: string): Promise<boolean> {
+    deleteSession: (sessionId) => serial.run(sessionId, async () => {
       const sess = sessionsMap.get(sessionId);
       if (!sess) return false;
 
@@ -826,7 +905,7 @@ export function createHarnessRuntime(
 
       emitSessionsChanged();
       return true;
-    },
+    }),
 
     async clearSessionsByWorkspace(workspaceId: string): Promise<number> {
       const matching = Array.from(sessionsMap.values()).filter(
@@ -836,7 +915,8 @@ export function createHarnessRuntime(
 
       const cwd = await resolveWorkspaceHostRoot(workspaceId);
 
-      for (const sess of matching) {
+      for (const sess of matching) await serial.run(sess.id, async () => {
+        if (!sessionsMap.has(sess.id)) return;
         const activeTurn = runningTurns.get(sess.id);
         if (activeTurn) {
           await terminateRunningTurn(activeTurn, true);
@@ -856,15 +936,94 @@ export function createHarnessRuntime(
             timeoutMs: 4000,
           }).catch(() => undefined);
         }
-      }
+      });
 
       emitSessionsChanged();
       return matching.length;
     },
 
+    async execution(sessionId, messageId) {
+      const sess = sessionsMap.get(sessionId);
+      return sess ? readExecution(objectRuntime.dataRoot, sess, messageId) : [];
+    },
+
+    async submitMessage(params) {
+      if (closed || objectRuntime.isMigrating()) throw new Error("Runtime not available");
+      const request = params.request_id;
+      if (!request) return accept(params);
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(request)) throw new Error("Invalid request ID");
+      const validate = (session: ChatSessionRecord) => {
+        const sent = session.messages.find(message => message.request_id === request);
+        const content = sent?.content ?? session.queue?.find(item => item.id === request)?.content;
+        if ((params.session_id && params.session_id !== session.id) ||
+            (params.workspace_id && params.workspace_id !== session.workspace_id) ||
+            (params.harness_id && params.harness_id !== session.harness_id) ||
+            content?.trim() !== params.content.trim()) throw new Error("Request already consumed");
+      };
+      const existing = accepting.get(request);
+      if (existing) {
+        const result = await existing;
+        validate(result.session);
+        return result;
+      }
+      const previous = receipts.get(request);
+      if (previous) {
+        const sess = sessionsMap.get(previous);
+        if (!sess) throw new Error("Request already consumed");
+        validate(sess);
+        return { session: { ...cloneSession(sess), running: runningTurns.has(previous) } };
+      }
+      const submission = accept(params);
+      accepting.set(request, submission);
+      try {
+        const result = await submission;
+        receipts.set(request, result.session.id);
+        return result;
+      } finally {
+        accepting.delete(request);
+      }
+    },
+
+    async queueAction(sid, action, id, expectedTurn) {
+      if (objectRuntime.isMigrating()) throw new Error("Data migration in progress");
+      const expected = runningTurns.get(sid);
+      return serial.run(sid, async () => {
+        const sess = sessionsMap.get(sid);
+        if (!sess) return;
+        if (action === "sendNow" && expectedTurn !== undefined && (runningTurns.get(sid)?.turnId ?? null) !== expectedTurn) return;
+        if (action === "continue") {
+          const last = sess.messages.at(-1);
+          if (!sess.external_session_id || runningTurns.has(sid) || last?.id !== id || last.failure_code !== "output_limit") return;
+          const content = objectRuntime.getPreference().locale === "en-US"
+            ? "Continue from where the reply was cut off. Check the current results first and avoid repeating completed operations."
+            : "请从上次回复中断处继续，先检查现有结果，避免重复执行已完成的操作。";
+          await runtime.sendMessage({ session_id: sid, workspace_id: sess.workspace_id, harness_id: sess.harness_id,
+            model_id: last.model_id, reasoning_effort: last.reasoning_effort, content });
+          return;
+        }
+        if (!sess.queue?.length) return;
+        if (action === "resume") {
+          if (runningTurns.has(sid) || !sess.queue_paused || !sess.external_session_id) return;
+          sess.queue_paused = false;
+          return dispatch(sess);
+        }
+        if (!sess.queue.some(entry => entry.id === id)) return;
+        if (action === "remove") {
+          await saveQueue(objectRuntime.dataRoot, sess, sess.queue.filter(entry => entry.id !== id));
+          emitSessionsChanged();
+        } else if (action === "sendNow" && sess.external_session_id && expected === runningTurns.get(sid)) {
+          if (expected) await terminateRunningTurn(expected, true);
+          sess.queue_paused = false;
+          await dispatch(sess, id);
+        }
+      });
+    },
+
     sendMessage: guardTurnStart(async (
       params: SendSessionMessageParams
     ): Promise<SendSessionMessageResult> => {
+      if (closed || objectRuntime.isMigrating()) throw new Error("Runtime not available");
+      if (params.content?.includes("\0")) throw new Error("A message cannot contain NUL characters");
       const rawContent = String(params.content ?? "");
       const attachedWindows = Array.isArray(params.attached_windows)
         ? params.attached_windows
@@ -1032,6 +1191,10 @@ export function createHarnessRuntime(
             cwd: workspaceHostRoot,
             timeoutMs: 6000,
           });
+          if (!createRes.ok) {
+            const error = publicDiagnostic(createRes.stderr || createRes.errorMessage || createRes.stdout);
+            if (error.trim()) throw new InvalidCliTemplateError(error);
+          }
           externalSessionId = createRes.ok ? extractExternalSessionId(createRes.stdout) : "";
           if (!externalSessionId || sessionInUse(harness.id, externalSessionId)) {
             throw new InvalidCliTemplateError("Cannot create a unique native session. Check the Harness settings.");
@@ -1095,7 +1258,21 @@ export function createHarnessRuntime(
             ? matchedSlash.command
             : baseBadge || undefined;
 
+      const commandSpec = parseAndInjectCliTemplate(sendTpl, {
+        prompt: finalPrompt,
+        session: sessionRecord.external_session_id,
+        workspace: workspaceHostRoot,
+        model: modelOption?.id ?? "",
+        effort: effectiveEffort,
+      });
+      if (!commandSpec) {
+        throw new InvalidCliTemplateError("Invalid sendMessage CLI template");
+      }
+
+      const turnId = "turn-" + crypto.randomUUID();
       const userMessage: SessionMessageRecord = {
+        turn_id: turnId,
+        request_id: params.request_id,
         id: `msg-u-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
         role: "user",
         timestamp: nowIso,
@@ -1107,6 +1284,7 @@ export function createHarnessRuntime(
       };
 
       await objectRuntime.appendSessionMessage(sessionRecord.id, userMessage);
+      if (params.request_id) receipts.set(params.request_id, sessionRecord.id);
       sessionRecord.messages = [...sessionRecord.messages, userMessage];
       sessionRecord.updated_at = nowIso;
       await objectRuntime.saveSessionMeta({
@@ -1120,9 +1298,9 @@ export function createHarnessRuntime(
       });
 
       const agentMessageId = `msg-a-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
-      const turnId = `turn-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
       const placeholderAgentMessage: SessionMessageRecord = {
         id: agentMessageId,
+        turn_id: turnId,
         role: "agent",
         timestamp: new Date().toISOString(),
         content: "",
@@ -1133,17 +1311,6 @@ export function createHarnessRuntime(
         ...sessionRecord.messages,
         placeholderAgentMessage,
       ];
-
-      const commandSpec = parseAndInjectCliTemplate(sendTpl, {
-        prompt: finalPrompt,
-        session: sessionRecord.external_session_id,
-        workspace: workspaceHostRoot,
-        model: modelOption?.id ?? "",
-        effort: effectiveEffort,
-      });
-      if (!commandSpec) {
-        throw new InvalidCliTemplateError("Invalid sendMessage CLI template");
-      }
 
       const token = crypto.randomBytes(32).toString("base64url");
       const tokenCtx: TurnTokenContext = {
@@ -1156,8 +1323,6 @@ export function createHarnessRuntime(
         harnessId: harness.id,
         harnessName: harness.name,
       };
-      activeTokens.set(token, tokenCtx);
-
       const child = spawn(commandSpec.file, commandSpec.args, {
         shell: false,
         detached: process.platform !== "win32",
@@ -1171,6 +1336,7 @@ export function createHarnessRuntime(
         stdio: ["ignore", "pipe", "pipe"],
       });
 
+      activeTokens.set(token, tokenCtx);
       let resolveCompletion!: (msg: SessionMessageRecord) => void;
       const donePromise = new Promise<SessionMessageRecord>((resolve) => {
         resolveCompletion = resolve;
@@ -1186,14 +1352,23 @@ export function createHarnessRuntime(
         donePromise,
         killTimer: null,
       };
+      const activity = recordExecution(objectRuntime.dataRoot, sessionRecord, agentMessageId, turnId, progress => {
+        const message = sessionRecord.messages.find(m => m.id === agentMessageId);
+        if (message && !turnState.settled) message.progress = progress;
+        if (!closed) options.onProgress?.({ session_id: sessionRecord.id, message_id: agentMessageId, turn_id: turnId, progress });
+      });
       runningTurns.set(sessionRecord.id, turnState);
+      activity.report("running");
       emitSessionsChanged();
 
       let failure: string | undefined;
+      let failureCode: SessionMessageRecord["failure_code"];
 
       const syncInMemoryAgentMessage = (): SessionMessageRecord => {
         const finalMsg: SessionMessageRecord = {
           id: agentMessageId,
+          turn_id: turnId,
+          ...(turnState.settled ? { duration_ms: activity.last()?.elapsed_ms } : { progress: activity.last() }),
           role: "agent",
           timestamp: placeholderAgentMessage.timestamp,
           content: turnState.accumulatedContent,
@@ -1203,7 +1378,9 @@ export function createHarnessRuntime(
             ? { artifacts: turnState.artifacts.map((a) => ({ ...a })) }
             : {}),
           ...(turnState.aborted ? { aborted: true } : {}),
-          ...(failure ? { failure } : {}),
+          ...(modelOption ? { model_id: modelOption.id } : {}),
+          ...(effectiveEffort ? { reasoning_effort: effectiveEffort } : {}),
+          ...(failure ? { failure, failure_code: failureCode } : {}),
         };
         const liveSess = sessionsMap.get(sessionRecord.id);
         if (liveSess) {
@@ -1215,7 +1392,8 @@ export function createHarnessRuntime(
       };
 
       const decoder = createHarnessStreamDecoder((delta) => {
-        if (turnState.settled) return;
+        if (turnState.settled || turnState.aborted) return;
+        activity.report("writing", delta);
         turnState.accumulatedContent += delta;
         syncInMemoryAgentMessage();
         if (!closed) {
@@ -1227,10 +1405,12 @@ export function createHarnessRuntime(
             content: turnState.accumulatedContent,
           });
         }
-      }, Boolean(firstTpl));
+      }, Boolean(firstTpl), activity.report);
 
       child.stdout?.on("data", (chunk: Buffer) => decoder.push(chunk));
-      child.stderr?.resume();
+      let stderr = "";
+      child.stderr?.setEncoding("utf8");
+      child.stderr?.on("data", (part: string) => { stderr = (stderr + part).slice(-65536); });
 
       const finalizeTurn = async (exitCode: number | null, spawnError?: Error) => {
         if (turnState.settled) return;
@@ -1252,47 +1432,83 @@ export function createHarnessRuntime(
 
         if (!succeeded && !turnState.aborted) {
           const en = locale === "en-US";
+          const detail = publicDiagnostic(decoder.diagnostic, token) || publicDiagnostic(stderr, token);
           if (spawnError) {
+            failureCode = "launch";
             failure = en ? "Failed to launch CLI. Check the executable path." : "无法启动 CLI，请检查可执行文件路径。";
+          } else if (!decoder.truncated && detail.trim() && (!wrongSession || !returnedId)) {
+            failureCode = "harness";
+            failure = detail;
           } else if (wrongSession) {
+            failureCode = "native_session";
             failure = en ? "Native session ID missing or mismatched. Check the Harness settings." : "原生会话 ID 缺失或不匹配，请检查 Harness 配置。";
-          } else {
+          } else if (decoder.truncated) {
+            failureCode = "output_limit";
+            failure = en ? "Output limit reached. Some operations may already have completed. Check the results before continuing."
+              : "已达到输出上限，回复被截断。部分操作可能已完成，请核对结果后再继续。";
+          } else if (exitCode !== 0) {
+            failureCode = "exit";
+            failure = en ? "CLI exited unexpectedly without a complete reply." : "CLI 异常退出，未返回完整回复。";
+          } else if (decoder.incomplete) {
+            failureCode = "incomplete";
             failure = en ? "The CLI did not return a complete reply. Check the native session." : "CLI 未返回完整回复，请检查原生会话。";
+          } else {
+            failureCode = "empty";
+            failure = en ? "The CLI returned an empty reply." : "CLI 未返回完整回复，正文为空。";
           }
         }
+        activity.report(turnState.aborted ? "aborted" : succeeded ? "completed" : "failed");
         const persistedMsg = syncInMemoryAgentMessage();
         const liveSess = sessionsMap.get(sessionRecord.id);
 
-        if (liveSess) {
-          const completedAt = new Date().toISOString();
-          if (succeeded && !externalId) liveSess.external_session_id = returnedId;
-          liveSess.updated_at = completedAt;
-          liveSess.running = false;
-          await objectRuntime.appendSessionMessage(liveSess.id, persistedMsg);
-          await objectRuntime.saveSessionMeta({
-            id: liveSess.id,
-            title: liveSess.title,
-            workspace_id: liveSess.workspace_id,
-            harness_id: liveSess.harness_id,
-            external_session_id: liveSess.external_session_id,
-            created_at: liveSess.created_at,
-            updated_at: completedAt,
-          });
+        try {
+          if (liveSess && !externalId && returnedId && (succeeded || failureCode === "output_limit")) {
+            liveSess.external_session_id = returnedId;
+          }
+          await activity.finish();
+          if (liveSess) {
+            const completedAt = new Date().toISOString();
+            liveSess.updated_at = completedAt;
+            liveSess.running = false;
+            await objectRuntime.appendSessionMessage(liveSess.id, persistedMsg);
+            await objectRuntime.saveSessionMeta({
+              id: liveSess.id,
+              title: liveSess.title,
+              workspace_id: liveSess.workspace_id,
+              harness_id: liveSess.harness_id,
+              external_session_id: liveSess.external_session_id,
+              created_at: liveSess.created_at,
+              updated_at: completedAt,
+            });
+          }
+        } catch {
+          persistedMsg.failure_code = "storage";
+          persistedMsg.failure = locale === "en-US" ? "Could not save session" : "无法保存会话";
         }
 
         runningTurns.delete(sessionRecord.id);
+        const advance = succeeded && !persistedMsg.failure;
+        if (liveSess) liveSess.queue_paused = (!advance || liveSess.queue_paused || objectRuntime.isMigrating()) && Boolean(liveSess.queue?.length);
         if (!closed) {
           options.onTurnCompleted?.({
             session_id: sessionRecord.id,
             turn_id: turnId,
             message: persistedMsg,
             aborted: turnState.aborted,
-            succeeded,
+            succeeded: advance,
           });
           emitSessionsChanged();
         }
 
         resolveCompletion(persistedMsg);
+        if (liveSess && advance && !closed) {
+          void serial.run(liveSess.id, async () => {
+            if (!liveSess.queue_paused) await dispatch(liveSess);
+          }).catch(() => {
+            liveSess.queue_paused = true;
+            emitSessionsChanged();
+          });
+        }
       };
 
       child.once("error", (err) => {
@@ -1314,14 +1530,20 @@ export function createHarnessRuntime(
       };
     }),
 
-    async abortSession(sessionId: string): Promise<boolean> {
+    abortSession(sessionId, expectedTurn) {
       const turn = runningTurns.get(sessionId);
-      if (!turn) return false;
-      await terminateRunningTurn(turn, true);
-      return true;
+      return serial.run(sessionId, async () => {
+        const sess = sessionsMap.get(sessionId);
+        if (!turn || !sess || runningTurns.get(sessionId) !== turn || (expectedTurn && expectedTurn !== turn.turnId)) return false;
+        sess.queue_paused = true;
+        await terminateRunningTurn(turn, true);
+        return true;
+      });
     },
 
     async abortAllRunningTurns(): Promise<void> {
+      for (const session of sessionsMap.values()) session.queue_paused = true;
+      await serial.flushAll();
       const turns = Array.from(runningTurns.values());
       if (turns.length === 0) return;
       await Promise.allSettled(
@@ -1331,6 +1553,7 @@ export function createHarnessRuntime(
 
     async reloadSessionsFromDisk(): Promise<void> {
       const diskSessions = await objectRuntime.loadAllSessions();
+      receipts.clear();
       sessionsMap.clear();
       for (const entry of diskSessions) {
         sessionsMap.set(entry.meta.id, {
@@ -1338,6 +1561,7 @@ export function createHarnessRuntime(
           messages: entry.messages,
           running: runningTurns.has(entry.meta.id),
         });
+        await restoreSession(sessionsMap.get(entry.meta.id)!);
       }
       emitSessionsChanged();
     },
@@ -1722,6 +1946,7 @@ export function createHarnessRuntime(
 
     async close(): Promise<void> {
       closed = true;
+      await serial.flushAll();
       activeTokens.clear();
       if (unsubscribeHarnesses) {
         unsubscribeHarnesses();
@@ -1734,4 +1959,5 @@ export function createHarnessRuntime(
       runningTurns.clear();
     },
   };
+  return runtime;
 }
